@@ -1,0 +1,135 @@
+<p-confirmDialog />
+
+<button class="back-link" (click)="goBack()"><i class="pi pi-arrow-left"></i> Volver a conteos</button>
+
+@if (count(); as c) {
+  <div class="page-header">
+    <div class="header-left">
+      <i class="pi pi-clipboard header-icon"></i>
+      <div>
+        <h2>Conteo #{{ c.folioNumber }}</h2>
+        <span class="subtitle">
+          {{ c.warehouseName }} · <span class="status-badge" [class]="'status-' + c.status.toLowerCase()">{{ statusLabels[c.status] }}</span>
+          · Intento {{ c.currentAttempt }} de {{ maxAttempts }}
+          · Iniciado por {{ c.username }} el {{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+          @if (c.closedAt) { · Cerrado el {{ c.closedAt | date: 'dd/MM/yyyy HH:mm' }} }
+        </span>
+      </div>
+    </div>
+    <div class="header-actions">
+      @if (isDraft()) {
+        <button class="btn-secondary" *appHasPermission="'WAREHOUSES.COUNT'" [disabled]="cancelling()" (click)="onCancel()">
+          <i class="pi pi-times"></i> Cancelar conteo
+        </button>
+        @if (canRepeat()) {
+          <button class="btn-secondary" *appHasPermission="'WAREHOUSES.COUNT'" [disabled]="repeating() || pendingCount() > 0" (click)="onRepeat()">
+            <i class="pi pi-replay"></i> Repetir conteo
+          </button>
+        }
+        <button class="btn-primary" *appHasPermission="'WAREHOUSES.COUNT'" [disabled]="completing() || pendingCount() > 0" (click)="onComplete()">
+          <i class="pi pi-check"></i> Finalizar conteo
+        </button>
+      } @else {
+        <button class="btn-primary" [disabled]="printing()" (click)="onPrintPdf()">
+          <i class="pi pi-file-pdf"></i> Imprimir PDF
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (isDraft()) {
+    <div class="count-summary">
+      <span><i class="pi pi-list"></i> {{ c.lines.length }} producto(s)</span>
+      <span class="pending" [class.has-pending]="pendingCount() > 0"><i class="pi pi-clock"></i> {{ pendingCount() }} por contar</span>
+      <span class="adjusted" [class.has-adjusted]="adjustedCount() > 0"><i class="pi pi-exclamation-circle"></i> {{ adjustedCount() }} con diferencia</span>
+      <button class="btn-secondary add-product-btn" *appHasPermission="'WAREHOUSES.COUNT'" (click)="onAddProduct()">
+        <i class="pi pi-plus"></i> Agregar producto
+      </button>
+    </div>
+  }
+
+  <div class="table-card">
+    <p-table [value]="c.lines" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Producto</th>
+          <th>SKU</th>
+          <th>Sistema</th>
+          @for (attempt of attemptsToShow(); track attempt) {
+            <th style="text-align: right">Intento {{ attempt }}</th>
+          }
+          <th>Diferencia</th>
+          @if (isDraft()) { <th style="text-align: center">Acciones</th> }
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-line>
+        <tr>
+          <td>{{ line.productName }}</td>
+          <td>{{ line.productSku || '—' }}</td>
+          <td>{{ line.systemQuantity | number: '1.0-4' }} {{ line.unitAbbreviation }}</td>
+          @for (attempt of attemptsToShow(); track attempt) {
+            <td style="text-align: right">
+              @if (isDraft() && attempt === c.currentAttempt) {
+                <input type="number" min="0" [step]="lineStep(line)" [ngModel]="attemptValue(line, attempt)"
+                  (change)="onCurrentAttemptInput(line, $any($event.target).value)" placeholder="Sin contar" />
+              } @else {
+                {{ attemptValue(line, attempt) !== null ? (attemptValue(line, attempt) | number: '1.0-4') : '—' }}
+              }
+            </td>
+          }
+          <td>
+            @if (line.difference === null) {
+              <span class="diff-pending">—</span>
+            } @else if (line.difference === 0) {
+              <span class="diff-zero">0</span>
+            } @else if (line.difference > 0) {
+              <span class="diff-positive">+{{ line.difference | number: '1.0-4' }}</span>
+            } @else {
+              <span class="diff-negative">{{ line.difference | number: '1.0-4' }}</span>
+            }
+          </td>
+          @if (isDraft()) {
+            <td>
+              <div class="actions-cell">
+                <button class="action-btn remove" (click)="onRemoveLine(line)" [appTooltip]="'Quitar producto'" aria-label="Quitar producto">
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td [attr.colspan]="3 + attemptsToShow().length + (isDraft() ? 2 : 1)" class="empty-row">Este conteo no tiene productos.</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- MODAL: Agregar producto al conteo -->
+  <p-dialog [(visible)]="showAddModal" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="{ width: '420px' }" [showHeader]="false" [contentStyle]="{ padding: '0' }" styleClass="route-modal">
+    <div class="rm-header">
+      <div class="rm-title"><i class="pi pi-plus-circle"></i> Agregar producto al conteo</div>
+      <button class="rm-close" (click)="showAddModal = false"><i class="pi pi-times"></i></button>
+    </div>
+    <div class="rm-body">
+      <div class="rm-field-single">
+        <label>Producto *</label>
+        <select [(ngModel)]="productToAdd">
+          <option [ngValue]="null">Selecciona un producto</option>
+          @for (product of availableProductsToAdd(); track product.id) {
+            <option [ngValue]="product.id">{{ product.name }}{{ product.sku ? ' (' + product.sku + ')' : '' }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="rm-footer">
+      <button class="rm-btn-cancel" (click)="showAddModal = false">Cancelar</button>
+      <button class="rm-btn-save" [disabled]="addingLine()" (click)="onSaveAddProduct()"><i class="pi pi-check"></i> Agregar</button>
+    </div>
+  </p-dialog>
+} @else if (loading()) {
+  <div class="loading-state"><i class="pi pi-spinner pi-spin"></i> Cargando conteo...</div>
+} @else {
+  <div class="loading-state">Conteo no encontrado.</div>
+}

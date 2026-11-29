@@ -1,8 +1,34 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { mustChangePasswordGuard } from './core/guards/must-change-password.guard';
+import { consignorAuthGuard } from './core/guards/consignor-auth.guard';
 
 export const routes: Routes = [
+  {
+    path: 'consignadores/login',
+    loadComponent: () =>
+      import('./features/consignor-portal/login/consignor-login.component').then(
+        (m) => m.ConsignorLoginComponent
+      )
+  },
+  {
+    path: 'consignadores',
+    canActivate: [consignorAuthGuard],
+    loadComponent: () =>
+      import('./layouts/consignor-portal-layout/consignor-portal-layout.component').then(
+        (m) => m.ConsignorPortalLayoutComponent
+      ),
+    children: [
+      { path: '', redirectTo: 'inicio', pathMatch: 'full' },
+      {
+        path: 'inicio',
+        loadComponent: () =>
+          import('./features/consignor-portal/dashboard/consignor-dashboard.component').then(
+            (m) => m.ConsignorDashboardComponent
+          )
+      }
+    ]
+  },
   {
     path: 'login',
     loadComponent: () =>
@@ -146,6 +172,16 @@ export const routes: Routes = [
         path: 'consignaciones',
         loadChildren: () =>
           import('./features/consignment/consignment.routes').then((m) => m.CONSIGNMENT_ROUTES)
+      },
+      {
+        path: 'cotizaciones',
+        loadChildren: () =>
+          import('./features/quotes/quotes.routes').then((m) => m.QUOTES_ROUTES)
+      },
+      {
+        path: 'ordenes-compra',
+        loadChildren: () =>
+          import('./features/purchase-orders/purchase-orders.routes').then((m) => m.PURCHASE_ORDERS_ROUTES)
       },
       {
         path: '**',

@@ -1,0 +1,101 @@
+<p-confirmDialog />
+
+<button class="back-link" (click)="goBack()"><i class="pi pi-arrow-left"></i> Volver a órdenes de compra</button>
+
+@if (order(); as o) {
+  <div class="page-header">
+    <div class="header-left">
+      <i class="pi pi-dolly header-icon"></i>
+      <div>
+        <h2>Orden de compra #{{ o.folioNumber }}</h2>
+        <span class="subtitle">
+          {{ o.supplierName }} · {{ o.warehouseName }} ·
+          <span class="status-badge" [class]="'status-' + o.status.toLowerCase()">{{ statusLabels[o.status] }}</span>
+          · Creada por {{ o.username }} el {{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+          @if (o.receivedAt) { · Recibida el {{ o.receivedAt | date: 'dd/MM/yyyy HH:mm' }} }
+        </span>
+      </div>
+    </div>
+    @if (isPending()) {
+      <div class="header-actions">
+        <button class="btn-secondary" *appHasPermission="'PURCHASE_ORDERS.CANCEL'" [disabled]="cancelling() || !canCancel()" (click)="onCancel()">
+          <i class="pi pi-times"></i> Cancelar
+        </button>
+        <button class="btn-primary" *appHasPermission="'PURCHASE_ORDERS.RECEIVE'" (click)="onOpenReceive()">
+          <i class="pi pi-inbox"></i> Recibir
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (o.notes) {
+    <div class="notes-card"><i class="pi pi-sticky-note"></i> {{ o.notes }}</div>
+  }
+
+  <div class="table-card">
+    <table class="cart-table">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>SKU</th>
+          <th style="text-align: right">Cantidad</th>
+          <th style="text-align: right">Costo unit.</th>
+          <th style="text-align: right">Total</th>
+          <th style="text-align: right">Recibido</th>
+          <th style="text-align: right">Pendiente</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of o.items; track line.id) {
+          <tr>
+            <td>{{ line.productName }}</td>
+            <td>{{ line.productSku || '—' }}</td>
+            <td style="text-align: right">{{ line.quantity | number: '1.0-4' }} {{ lineUnit(line) }}</td>
+            <td style="text-align: right">{{ line.unitCost | number: '1.2-2' }}</td>
+            <td style="text-align: right">{{ line.total | number: '1.2-2' }}</td>
+            <td style="text-align: right">{{ line.quantityReceived | number: '1.0-4' }}</td>
+            <td style="text-align: right" [class.pending-cell]="line.quantityPending > 0">{{ line.quantityPending | number: '1.0-4' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="cart-totals">
+      <div class="total-row"><span>Total</span><strong>{{ o.total | number: '1.2-2' }}</strong></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Recibir orden -->
+  <p-dialog [(visible)]="showReceiveModal" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="{ width: '520px' }" [showHeader]="false" [contentStyle]="{ padding: '0' }" styleClass="route-modal">
+    <div class="rm-header">
+      <div class="rm-title"><i class="pi pi-inbox"></i> Recibir orden de compra</div>
+      <button class="rm-close" (click)="showReceiveModal = false"><i class="pi pi-times"></i></button>
+    </div>
+    <div class="rm-body">
+      <p class="receive-hint">Captura lo que realmente llegó — puedes recibir menos del pendiente si la entrega viene incompleta.</p>
+      @for (line of receiveLines(); track line.purchaseOrderItemId) {
+        <div class="receive-row">
+          <div class="receive-info">
+            <span class="receive-name">{{ line.productName }}</span>
+            <span class="receive-pending">Pendiente: {{ line.quantityPending | number: '1.0-4' }} {{ line.unitAbbreviation }}</span>
+          </div>
+          <input type="number" min="0" [max]="line.quantityPending" [step]="receiveStep(line)"
+            [ngModel]="line.quantityToReceive" (ngModelChange)="updateReceiveQuantity(line, $event)" />
+        </div>
+      }
+      <div class="rm-field-single">
+        <label>Notas</label>
+        <textarea rows="2" [(ngModel)]="receiveNotes" placeholder="Opcional"></textarea>
+      </div>
+    </div>
+    <div class="rm-footer">
+      <button class="rm-btn-cancel" (click)="showReceiveModal = false">Cancelar</button>
+      <button class="rm-btn-save" [disabled]="receiving()" (click)="onConfirmReceive()"><i class="pi pi-check"></i> Confirmar recepción</button>
+    </div>
+  </p-dialog>
+} @else if (loading()) {
+  <div class="loading-state"><i class="pi pi-spinner pi-spin"></i> Cargando orden...</div>
+} @else {
+  <div class="loading-state">Orden no encontrada.</div>
+}

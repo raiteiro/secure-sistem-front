@@ -9,7 +9,7 @@ nuevos, este archivo hay que actualizarlo a mano — no se genera automáticamen
 
 ## Contrato con el backend (implementado)
 
-El backend sembró estos 47 ids en su catálogo (`Models/Permission.cs`, con `IsDefaultForNewRoles`
+El backend sembró estos ids en su catálogo (`Models/Permission.cs`, con `IsDefaultForNewRoles`
 igual que `NavigationRoute`) y expone:
 
 - `GET /api/Permissions` — catálogo completo (`{ id, key, name, description, windowId, isActive,
@@ -92,6 +92,11 @@ desactivar, exportar, abrir/cerrar turno, enviar correo, etc.). **No** se listan
 
 ## Árbol
 
+Nota sobre "Unidades de medida" (2026-11-23): dejó de ser exclusivo de admin de sistema — ahora es
+un catálogo por empresa como Categorías/Impuestos/Proveedores (`UnitOfMeasureListComponent` ya usa
+`*appHasPermission`, no `authService.isSystemAdmin()`). Sigue viviendo bajo `/admin/unidades-medida`
+dentro de este grupo por razones históricas, pero cualquier rol con estos permisos la ve y la usa.
+
 ```
 Administración
 ├── Usuarios                         /admin/users            UserListComponent
@@ -114,11 +119,16 @@ Administración
 │   ├── ROLES.ASSIGN_ROUTES          Asignar rutas (ícono sitemap por fila)
 │   └── ROLES.ASSIGN_PERMISSIONS     Asignar permisos (ícono check-square por fila)
 │
-└── Empresas                         /admin/empresas          CompanyListComponent
-    ├── COMPANIES.CREATE             Nueva empresa
-    ├── COMPANIES.EDIT               Editar (ícono lápiz por fila)
-    ├── COMPANIES.DEACTIVATE         Desactivar (ícono basura por fila)
-    └── COMPANIES.UPLOAD_LOGO        Subir/cambiar logo (dentro del modal de edición)
+├── Empresas                         /admin/empresas          CompanyListComponent
+│   ├── COMPANIES.CREATE             Nueva empresa
+│   ├── COMPANIES.EDIT               Editar (ícono lápiz por fila)
+│   ├── COMPANIES.DEACTIVATE         Desactivar (ícono basura por fila)
+│   └── COMPANIES.UPLOAD_LOGO        Subir/cambiar logo (dentro del modal de edición)
+│
+└── Unidades de medida               /admin/unidades-medida   UnitOfMeasureListComponent
+    ├── UNITSOFMEASURE.CREATE        Nueva unidad (+ variante "nueva en esta empresa")
+    ├── UNITSOFMEASURE.EDIT          Editar (ícono lápiz por fila)
+    └── UNITSOFMEASURE.DEACTIVATE    Desactivar/reactivar (ícono basura por fila)
 
 Catálogo
 ├── Sucursales                       /catalogo/sucursales     BranchListComponent
@@ -135,7 +145,13 @@ Catálogo
 │       ├── WAREHOUSES.ADD_PRODUCT       Agregar producto (alta con entrada inicial)
 │       ├── WAREHOUSES.EDIT_MIN_STOCK    Editar stock mínimo (ícono campana por fila)
 │       ├── WAREHOUSES.REGISTER_MOVEMENT Registrar movimiento (ícono flechas por fila)
-│       └── WAREHOUSES.TRANSFER          Transferir stock a otro almacén de la misma empresa
+│       ├── WAREHOUSES.TRANSFER          Transferir stock a otro almacén de la misma empresa
+│       ├── WAREHOUSES.PRODUCE           Fabricar productos con insumos
+│       ├── WAREHOUSES.CREATE_MANUFACTURED Dar de alta un producto fabricado
+│       ├── WAREHOUSES.EDIT_RECIPE       Editar receta de producto fabricado
+│       ├── WAREHOUSES.DISASSEMBLE       Separar producto en sus insumos
+│       ├── WAREHOUSES.COUNT             Realizar conteo físico
+│       └── WAREHOUSES.MANAGE_RESPONSIBLES Gestionar responsables de almacén (alerta de stock bajo)
 │
 ├── Inventario                       /catalogo/inventario     InventoryListComponent
 │   └── (sin acciones de negocio — solo lectura: ver historial, filtro de stock bajo)
@@ -161,15 +177,30 @@ Catálogo
 │   ├── EXTRAS.EDIT                  Editar (ícono lápiz por fila)
 │   └── EXTRAS.DEACTIVATE            Desactivar (ícono basura por fila)
 │
-├── Clientes                         /catalogo/clientes       CustomerListComponent
-│   ├── CUSTOMERS.CREATE             Nuevo cliente (+ variante "nuevo en esta empresa")
-│   ├── CUSTOMERS.EDIT               Editar (ícono lápiz por fila)
-│   └── CUSTOMERS.DEACTIVATE         Desactivar (ícono basura por fila)
+└── Clientes                         /catalogo/clientes       CustomerListComponent
+    ├── CUSTOMERS.CREATE             Nuevo cliente (+ variante "nuevo en esta empresa")
+    ├── CUSTOMERS.EDIT               Editar (ícono lápiz por fila)
+    └── CUSTOMERS.DEACTIVATE         Desactivar (ícono basura por fila)
+
+Comercial                             (win-commercial)
+└── Cotizaciones                     /cotizaciones            QuoteListComponent
+    ├── QUOTES.CREATE                Nueva cotización
+    ├── QUOTES.CANCEL                Cancelar cotización (solo estado "Open")
+    └── QUOTES.CONVERT               Convertir cotización a venta (solo estado "Open")
+
+Compras                               (win-purchasing)
+├── Órdenes de compra                /ordenes-compra          PurchaseOrderListComponent
+│   ├── PURCHASE_ORDERS.CREATE       Nueva orden de compra
+│   ├── PURCHASE_ORDERS.RECEIVE      Recibir orden de compra (total o parcial)
+│   └── PURCHASE_ORDERS.CANCEL       Cancelar orden de compra (solo si nada se ha recibido)
 │
-└── Proveedores                      /catalogo/proveedores    SupplierListComponent
-    ├── SUPPLIERS.CREATE             Nuevo proveedor (+ variante "nuevo en esta empresa")
-    ├── SUPPLIERS.EDIT               Editar (ícono lápiz por fila)
-    └── SUPPLIERS.DEACTIVATE         Desactivar (ícono basura por fila)
+├── Proveedores                      /catalogo/proveedores    SupplierListComponent
+│   ├── SUPPLIERS.CREATE             Nuevo proveedor (+ variante "nuevo en esta empresa")
+│   ├── SUPPLIERS.EDIT               Editar (ícono lápiz por fila)
+│   └── SUPPLIERS.DEACTIVATE         Desactivar (ícono basura por fila)
+│
+└── Consignaciones                   /consignaciones          ConsignmentListComponent
+    └── CONSIGNMENT.SETTLE           Liquidar a un proveedor (ícono check-circle por fila, tab "Saldos pendientes")
 
 Caja
 ├── Cajas                            /caja/cajas              CashRegisterListComponent
@@ -193,9 +224,6 @@ Devoluciones                          /devoluciones           ReturnListComponen
 Reportes                              /reportes               ReportListComponent
 └── (sin acciones de negocio — las 3 pestañas son de solo lectura: ventas por periodo,
     productos más vendidos, cortes de caja)
-
-Consignaciones                        /consignaciones         ConsignmentListComponent
-└── CONSIGNMENT.SETTLE               Liquidar a un proveedor (ícono check-circle por fila, tab "Saldos pendientes")
 ```
 
 ---
@@ -222,6 +250,9 @@ Consignaciones                        /consignaciones         ConsignmentListCom
 | `COMPANIES.EDIT` | Empresas | `/admin/empresas` | `CompanyListComponent` | Editar empresa | Ícono lápiz por fila |
 | `COMPANIES.DEACTIVATE` | Empresas | `/admin/empresas` | `CompanyListComponent` | Desactivar empresa | Ícono basura por fila |
 | `COMPANIES.UPLOAD_LOGO` | Empresas | `/admin/empresas` | `CompanyListComponent` | Subir/cambiar logo | Input de archivo en modal de edición |
+| `UNITSOFMEASURE.CREATE` | Unidades de medida | `/admin/unidades-medida` | `UnitOfMeasureListComponent` | Crear unidad de medida | Botón "Nueva unidad" / `group-add-btn` |
+| `UNITSOFMEASURE.EDIT` | Unidades de medida | `/admin/unidades-medida` | `UnitOfMeasureListComponent` | Editar unidad de medida | Ícono lápiz por fila |
+| `UNITSOFMEASURE.DEACTIVATE` | Unidades de medida | `/admin/unidades-medida` | `UnitOfMeasureListComponent` | Desactivar unidad de medida | Ícono basura/reactivar por fila |
 | `BRANCHES.CREATE` | Sucursales | `/catalogo/sucursales` | `BranchListComponent` | Crear sucursal | Botón "Nueva sucursal" / `group-add-btn` |
 | `BRANCHES.EDIT` | Sucursales | `/catalogo/sucursales` | `BranchListComponent` | Editar sucursal | Ícono lápiz por fila |
 | `BRANCHES.DEACTIVATE` | Sucursales | `/catalogo/sucursales` | `BranchListComponent` | Desactivar sucursal | Ícono basura por fila |
@@ -232,6 +263,12 @@ Consignaciones                        /consignaciones         ConsignmentListCom
 | `WAREHOUSES.EDIT_MIN_STOCK` | Almacenes (detalle) | `/catalogo/almacenes/:id` | `WarehouseDetailComponent` | Editar stock mínimo | Ícono campana por fila |
 | `WAREHOUSES.REGISTER_MOVEMENT` | Almacenes (detalle) | `/catalogo/almacenes/:id` | `WarehouseDetailComponent` | Registrar movimiento de inventario | Ícono flechas por fila |
 | `WAREHOUSES.TRANSFER` | Almacenes (detalle) | `/catalogo/almacenes/:id` | `WarehouseDetailComponent` | Transferir stock a otro almacén de la misma empresa | Botón "Transferir" |
+| `WAREHOUSES.PRODUCE` | Almacenes (detalle) | `/catalogo/almacenes/:id` | `WarehouseDetailComponent` | Fabricar productos con insumos | Botón "Fabricar" |
+| `WAREHOUSES.CREATE_MANUFACTURED` | Almacenes (detalle) | `/catalogo/almacenes/:id` | `ProduceDialogComponent` | Dar de alta un producto fabricado | Dentro del diálogo de fabricar |
+| `WAREHOUSES.EDIT_RECIPE` | Almacenes (detalle) | `/catalogo/almacenes/:id` | `ProduceDialogComponent` | Editar receta de producto fabricado | Dentro del diálogo de fabricar |
+| `WAREHOUSES.DISASSEMBLE` | Almacenes (detalle) | `/catalogo/almacenes/:id` | `WarehouseDetailComponent` | Separar producto en sus insumos | Botón "Separar" |
+| `WAREHOUSES.COUNT` | Almacenes (detalle) | `/catalogo/almacenes/:id` | `WarehouseDetailComponent` | Realizar conteo físico | Botón "Conteo físico" |
+| `WAREHOUSES.MANAGE_RESPONSIBLES` | Almacenes (detalle) | `/catalogo/almacenes/:id` | `WarehouseDetailComponent` | Gestionar responsables de almacén | Botón "Responsables" |
 | `TAX_RATES.CREATE` | Impuestos | `/catalogo/impuestos` | `TaxRateListComponent` | Crear impuesto | Botón "Nuevo impuesto" / `group-add-btn` |
 | `TAX_RATES.EDIT` | Impuestos | `/catalogo/impuestos` | `TaxRateListComponent` | Editar impuesto | Ícono lápiz por fila |
 | `TAX_RATES.DEACTIVATE` | Impuestos | `/catalogo/impuestos` | `TaxRateListComponent` | Desactivar impuesto | Ícono basura por fila |
@@ -251,6 +288,12 @@ Consignaciones                        /consignaciones         ConsignmentListCom
 | `SUPPLIERS.CREATE` | Proveedores | `/catalogo/proveedores` | `SupplierListComponent` | Crear proveedor | Botón "Nuevo proveedor" / `group-add-btn` |
 | `SUPPLIERS.EDIT` | Proveedores | `/catalogo/proveedores` | `SupplierListComponent` | Editar proveedor | Ícono lápiz por fila |
 | `SUPPLIERS.DEACTIVATE` | Proveedores | `/catalogo/proveedores` | `SupplierListComponent` | Desactivar proveedor | Ícono basura por fila |
+| `QUOTES.CREATE` | Cotizaciones | `/cotizaciones` | `QuoteListComponent` | Crear cotización | Botón "Nueva cotización" |
+| `QUOTES.CANCEL` | Cotizaciones | `/cotizaciones` | `QuoteListComponent` | Cancelar cotización | Botón "Cancelar" en detalle (solo estado "Open") |
+| `QUOTES.CONVERT` | Cotizaciones | `/cotizaciones` | `QuoteListComponent` | Convertir cotización a venta | Botón "Convertir a venta" en detalle (solo estado "Open") |
+| `PURCHASE_ORDERS.CREATE` | Órdenes de compra | `/ordenes-compra` | `PurchaseOrderListComponent` | Crear orden de compra | Botón "Nueva orden" |
+| `PURCHASE_ORDERS.RECEIVE` | Órdenes de compra | `/ordenes-compra` | `PurchaseOrderListComponent` | Recibir orden de compra | Botón "Recibir" en detalle |
+| `PURCHASE_ORDERS.CANCEL` | Órdenes de compra | `/ordenes-compra` | `PurchaseOrderListComponent` | Cancelar orden de compra | Botón "Cancelar" en detalle (solo si nada recibido) |
 | `CASH_REGISTERS.CREATE` | Cajas | `/caja/cajas` | `CashRegisterListComponent` | Crear caja | Botón "Nueva caja" / `group-add-btn` |
 | `CASH_REGISTERS.EDIT` | Cajas | `/caja/cajas` | `CashRegisterListComponent` | Editar caja | Ícono lápiz por fila |
 | `CASH_REGISTERS.DEACTIVATE` | Cajas | `/caja/cajas` | `CashRegisterListComponent` | Desactivar caja | Ícono basura por fila |
@@ -263,5 +306,5 @@ Consignaciones                        /consignaciones         ConsignmentListCom
 | `RETURNS.REGISTER` | Devoluciones | `/devoluciones` | `ReturnListComponent` | Registrar devolución | Botón "Nueva devolución" → "Registrar devolución" |
 | `CONSIGNMENT.SETTLE` | Consignaciones | `/consignaciones` | `ConsignmentListComponent` | Liquidar a un proveedor consignador | Ícono "check-circle" por fila (tab "Saldos pendientes") |
 
-**Total: 52 acciones** en 17 ventanas con acciones de negocio (2 ventanas — Inventario y Reportes —
+**Total: 59 acciones** en 19 ventanas con acciones de negocio (2 ventanas — Inventario y Reportes —
 son de solo lectura y no aparecen en la tabla).

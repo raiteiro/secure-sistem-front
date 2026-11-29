@@ -1,0 +1,59 @@
+<button class="back-link" (click)="goBack()"><i class="pi pi-arrow-left"></i> Volver al almacén</button>
+
+<div class="page-header">
+  <div class="header-left">
+    <i class="pi pi-clipboard header-icon"></i>
+    <div>
+      <h2>Conteos físicos</h2>
+      <span class="subtitle">{{ warehouse()?.name ?? 'Almacén' }}</span>
+    </div>
+  </div>
+  <button class="btn-primary" *appHasPermission="'WAREHOUSES.COUNT'" [disabled]="creating()" (click)="onNewCount()">
+    <i class="pi pi-plus"></i> Nuevo conteo
+  </button>
+</div>
+
+@if (loading()) {
+  <div class="loading-state"><i class="pi pi-spinner pi-spin"></i> Cargando conteos...</div>
+} @else {
+  <div class="table-card">
+    <p-table [value]="counts()" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Folio</th>
+          <th>Estado</th>
+          <th>Productos</th>
+          <th>Usuario</th>
+          <th>Iniciado</th>
+          <th>Cerrado</th>
+          <th style="text-align: center">Acciones</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-count>
+        <tr>
+          <td>#{{ count.folioNumber }}</td>
+          <td>
+            <span class="status-badge" [class]="'status-' + count.status.toLowerCase()">{{ statusLabels[count.status] }}</span>
+            @if (count.status === 'Draft') { <span class="attempt-tag">Intento {{ count.currentAttempt }}/3</span> }
+          </td>
+          <td>{{ count.lineCount }}</td>
+          <td>{{ count.username }}</td>
+          <td>{{ count.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ count.closedAt ? (count.closedAt | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="action-btn" (click)="onView(count)" [appTooltip]="'Ver detalle'" aria-label="Ver detalle">
+                <i class="pi pi-eye"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="7" class="empty-row">Todavía no hay conteos físicos registrados para este almacén.</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <app-pager [page]="page()" [totalPages]="totalPages()" [totalCount]="totalCount()" [pageSize]="pageSize" (pageChange)="onPageChange($event)" />
+}

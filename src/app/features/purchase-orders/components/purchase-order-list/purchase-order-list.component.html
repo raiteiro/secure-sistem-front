@@ -1,0 +1,62 @@
+<div class="page-header">
+  <div class="header-left">
+    <i class="pi pi-dolly header-icon"></i>
+    <div><h2>Órdenes de compra</h2><span class="subtitle">Compras a proveedores</span></div>
+  </div>
+  <button class="btn-primary" *appHasPermission="'PURCHASE_ORDERS.CREATE'" (click)="onNewOrder()">
+    <i class="pi pi-plus"></i> Nueva orden
+  </button>
+</div>
+
+<div class="filters-bar">
+  <select class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+    <option value="">Todos los estados</option>
+    <option value="Pending">Pendiente</option>
+    <option value="Received">Recibida</option>
+    <option value="Cancelled">Cancelada</option>
+  </select>
+  <input type="date" class="filter-date" [(ngModel)]="fromFilter" (ngModelChange)="onFilterChange()" title="Desde" />
+  <input type="date" class="filter-date" [(ngModel)]="toFilter" (ngModelChange)="onFilterChange()" title="Hasta" />
+</div>
+
+@if (loading()) {
+  <div class="loading-state"><i class="pi pi-spinner pi-spin"></i> Cargando órdenes...</div>
+} @else {
+  <div class="table-card">
+    <p-table [value]="orders()" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Folio</th>
+          <th>Proveedor</th>
+          <th>Almacén</th>
+          <th>Estado</th>
+          <th style="text-align: right">Total</th>
+          <th>Fecha</th>
+          <th style="text-align: center">Acciones</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-order>
+        <tr>
+          <td>#{{ order.folioNumber }}</td>
+          <td>{{ order.supplierName }}</td>
+          <td>{{ order.warehouseName }}</td>
+          <td><span class="status-badge" [class]="'status-' + order.status.toLowerCase()">{{ statusLabels[order.status] }}</span></td>
+          <td style="text-align: right">{{ order.total | number: '1.2-2' }}</td>
+          <td>{{ order.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="action-btn" (click)="onView(order)" [appTooltip]="'Ver detalle'" aria-label="Ver detalle">
+                <i class="pi pi-eye"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="7" class="empty-row">Todavía no hay órdenes de compra registradas.</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <app-pager [page]="page()" [totalPages]="totalPages()" [totalCount]="totalCount()" [pageSize]="pageSize" (pageChange)="onPageChange($event)" />
+}

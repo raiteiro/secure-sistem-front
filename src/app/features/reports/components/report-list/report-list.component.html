@@ -409,6 +409,8 @@
               <th style="text-align: right">Crédito</th>
               <th style="text-align: right">Transferencia</th>
               <th style="text-align: right">Tarjeta (ant.)</th>
+              <th style="text-align: right">Zelle</th>
+              <th style="text-align: right">Stripe</th>
               <th style="text-align: right">Otro</th>
               <th style="text-align: right">Devoluciones</th>
               <th style="text-align: right">Esperado</th>
@@ -431,6 +433,8 @@
                 <td style="text-align: right">{{ row.creditSalesTotal | number: '1.2-2' }}</td>
                 <td style="text-align: right">{{ row.transferSalesTotal | number: '1.2-2' }}</td>
                 <td style="text-align: right">{{ row.cardSalesTotal | number: '1.2-2' }}</td>
+                <td style="text-align: right">{{ row.zelleSalesTotal | number: '1.2-2' }}</td>
+                <td style="text-align: right">{{ row.stripeSalesTotal | number: '1.2-2' }}</td>
                 <td style="text-align: right">{{ row.otherSalesTotal | number: '1.2-2' }}</td>
                 <td style="text-align: right">{{ row.refundsTotal | number: '1.2-2' }}</td>
                 <td style="text-align: right">{{ row.expectedAmount | number: '1.2-2' }}</td>

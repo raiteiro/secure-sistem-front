@@ -16,28 +16,25 @@ export interface IConsignmentSaleFilters extends IPageFilters {
   to?: string;
 }
 
-/**
- * Item de GET /api/Consignment/sales: bitácora de ventas de artículos consignados.
- * El backend no compartió el JSON completo — nombres inferidos siguiendo el patrón del resto de
- * módulos (saleId/saleFolioNumber, productId/productName, commissionAmount = lo que le toca al
- * consignador de esa línea). Verificar contra la respuesta real y ajustar si el backend usa otros.
- */
+/** Item de GET /api/Consignment/sales: bitácora de ventas de artículos consignados (shape real de ConsignmentSaleResponse) */
 export interface IConsignmentSale {
   id: number;
+  saleItemId: number;
   saleId: number;
   saleFolioNumber: number;
-  supplierId: number;
-  supplierName: string;
   productId: number;
   productName: string;
-  productSku: string | null;
+  supplierId: number;
+  supplierName: string;
   quantity: number;
   /** Monto de la venta correspondiente a este artículo (antes de comisión) */
   saleAmount: number;
   /** Lo que le corresponde al consignador después de aplicar su comisión */
-  payableAmount: number;
-  /** true si ya quedó cubierto por un settlement */
-  isSettled: boolean;
+  consignorAmount: number;
+  /** Lo que se queda la tienda de esta línea */
+  storeAmount: number;
+  /** true si la venta que la originó se canceló (queda como registro histórico, no cuenta para saldos) */
+  isVoided: boolean;
   settlementId: number | null;
   createdAt: string;
 }
@@ -54,19 +51,22 @@ export interface IConsignmentSettlementFilters extends IPageFilters {
   to?: string;
 }
 
-/** Item de GET /api/Consignment/settlements (historial, sin detalle de ventas) */
+/**
+ * Respuesta de GET /api/Consignment/settlements (historial) y GET /api/Consignment/settlements/{id}
+ * (detalle) — el backend usa el mismo SettlementResponse para ambos, siempre con `sales` incluidas
+ * (no hay un "salesCount" separado; usar `sales.length` donde se necesite solo el conteo).
+ */
 export interface IConsignmentSettlement {
   id: number;
   supplierId: number;
   supplierName: string;
-  salesCount: number;
   totalAmount: number;
   notes: string | null;
+  sales: IConsignmentSale[];
+  companyId: number;
   createdAt: string;
   createdBy: string;
 }
 
-/** Respuesta de GET /api/Consignment/settlements/{id}: detalle con las ventas que cubrió */
-export interface IConsignmentSettlementDetail extends IConsignmentSettlement {
-  sales: IConsignmentSale[];
-}
+/** Alias — GetSettlementById devuelve exactamente el mismo shape que cada item del historial */
+export type IConsignmentSettlementDetail = IConsignmentSettlement;

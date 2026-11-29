@@ -5,16 +5,21 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TableModule } from 'primeng/table';
 import { DialogModule } from 'primeng/dialog';
 import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
+import { TooltipDirective } from '../../../../shared/directives/tooltip.directive';
 import { PagerComponent } from '../../../../shared/components/pager/pager.component';
 import { ComboAvailabilityTableComponent } from '../../../inventory/components/combo-availability-table/combo-availability-table.component';
+import { MultiSelectComponent } from '../../../../shared/components/multi-select/multi-select.component';
+import { ISelectOption } from '../../../../shared/components/searchable-select/searchable-select.component';
 import { WarehousesService } from '../../services/warehouses.service';
 import { StockTransfersService } from '../../services/stock-transfers.service';
 import { InventoryService } from '../../../inventory/services/inventory.service';
 import { InventoryMovementsService } from '../../../inventory/services/inventory-movements.service';
 import { ProductsService } from '../../../products/services/products.service';
 import { CompaniesService } from '../../../companies/services/companies.service';
+import { UsersService } from '../../../users/services/users.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { IWarehouse } from '../../../../core/models/warehouse.models';
+import { IUser } from '../../../../core/models/user.models';
 import {
   IComboAvailability,
   IInventoryItem,
@@ -46,11 +51,13 @@ type WarehouseTab = 'products' | 'supplies' | 'production';
     TableModule,
     DialogModule,
     HasPermissionDirective,
+    TooltipDirective,
     PagerComponent,
     ComboAvailabilityTableComponent,
     ProduceDialogComponent,
     DisassembleDialogComponent,
-    ProductionHistoryComponent
+    ProductionHistoryComponent,
+    MultiSelectComponent
   ],
   templateUrl: './warehouse-detail.component.html',
   styleUrl: './warehouse-detail.component.scss'
@@ -64,6 +71,7 @@ export class WarehouseDetailComponent implements OnInit {
   private readonly movementsService = inject(InventoryMovementsService);
   private readonly productsService = inject(ProductsService);
   private readonly companiesService = inject(CompaniesService);
+  private readonly usersService = inject(UsersService);
   private readonly notify = inject(NotificationService);
   readonly authService = inject(AuthService);
 
@@ -85,13 +93,26 @@ export class WarehouseDetailComponent implements OnInit {
 
   allProducts = signal<IProduct[]>([]);
   allWarehouses = signal<IWarehouse[]>([]);
+  allUsers = signal<IUser[]>([]);
 
   ngOnInit(): void {
     this.loadWarehouse();
     this.loadItems();
     this.loadProducts();
     this.loadWarehouses();
+    this.usersService.getAll().subscribe({
+      next: (data) => this.allUsers.set(data),
+      error: () => this.notify.error('No se pudieron cargar los usuarios')
+    });
   }
+
+  /** Usuarios activos de la misma empresa del almacén — candidatos a responsable */
+  readonly responsibleUserOptions = computed<ISelectOption[]>(() => {
+    const companyId = this.warehouse()?.companyId;
+    return this.allUsers()
+      .filter((u) => u.isActive !== false && (!companyId || u.companyId === companyId))
+      .map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName}` }));
+  });
 
   private loadWarehouses(): void {
     this.warehousesService.getAll().subscribe({
@@ -206,6 +227,10 @@ export class WarehouseDetailComponent implements OnInit {
 
   goBack(): void {
     this.router.navigate(['/catalogo/almacenes']);
+  }
+
+  onGoToCounts(): void {
+    this.router.navigate(['/catalogo/almacenes', this.warehouseId, 'conteos']);
   }
 
   /**
@@ -324,6 +349,36 @@ export class WarehouseDetailComponent implements OnInit {
         this.loadItems();
       },
       error: (e) => { this.savingMinStock.set(false); this.notify.httpError(e); }
+    });
+  }
+
+  // ===== Modal: responsables del almacén =====
+  showResponsiblesModal = false;
+  savingResponsibles = signal(false);
+  loadingResponsibles = signal(false);
+  responsibleUserIds: number[] = [];
+
+  onOpenResponsibles(): void {
+    this.loadingResponsibles.set(true);
+    this.warehousesService.getResponsibles(this.warehouseId).subscribe({
+      next: (data) => {
+        this.loadingResponsibles.set(false);
+        this.responsibleUserIds = data.map((r) => r.userId);
+        this.showResponsiblesModal = true;
+      },
+      error: (e) => { this.loadingResponsibles.set(false); this.notify.httpError(e); }
+    });
+  }
+
+  onSaveResponsibles(): void {
+    this.savingResponsibles.set(true);
+    this.warehousesService.setResponsibles(this.warehouseId, this.responsibleUserIds).subscribe({
+      next: () => {
+        this.savingResponsibles.set(false);
+        this.showResponsiblesModal = false;
+        this.notify.success('Responsables actualizados');
+      },
+      error: (e) => { this.savingResponsibles.set(false); this.notify.httpError(e); }
     });
   }
 

@@ -1,7 +1,8 @@
 /**
- * Unidad de medida del catálogo global (lo administra el admin de sistema, es el mismo para todas
- * las empresas). `decimalPlaces` decide qué cantidades acepta cualquier producto con esta unidad:
- * 0 = solo enteros (pieza), 2 = hasta centésimos (metro → centímetros), 3 = hasta milésimos (kg → g).
+ * Unidad de medida del catálogo de la empresa (como categorías/impuestos/proveedores — cada
+ * empresa tiene las suyas, ya no es un único catálogo global). `decimalPlaces` decide qué
+ * cantidades acepta cualquier producto con esta unidad: 0 = solo enteros (pieza), 2 = hasta
+ * centésimos (metro → centímetros), 3 = hasta milésimos (kg → g).
  */
 export interface IUnitOfMeasure {
   id: number;
@@ -9,6 +10,7 @@ export interface IUnitOfMeasure {
   abbreviation: string;
   /** 0 a 4 */
   decimalPlaces: number;
+  companyId: number;
   isActive: boolean;
   /** Cuántos productos activos usan la unidad (el backend no deja bajar decimales si es > 0) */
   productCount: number;
@@ -18,9 +20,11 @@ export interface IUnitOfMeasure {
   modifiedBy: string | null;
 }
 
-/** Body de POST /api/UnitsOfMeasure y POST /api/UnitsOfMeasure/{id}/update (solo admin de sistema) */
+/** Body de POST /api/UnitsOfMeasure y POST /api/UnitsOfMeasure/{id}/update */
 export interface IUnitOfMeasureRequest {
   name: string;
   abbreviation: string;
   decimalPlaces: number;
+  /** Solo admin de sistema: crea la unidad en otra empresa. Si se omite, usa la empresa del que llama. */
+  companyId?: number;
 }

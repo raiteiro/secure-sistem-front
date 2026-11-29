@@ -87,6 +87,8 @@ export interface ICashierCloseout {
   creditSalesTotal: number;
   transferSalesTotal: number;
   cardSalesTotal: number;
+  zelleSalesTotal: number;
+  stripeSalesTotal: number;
   otherSalesTotal: number;
   refundsTotal: number;
   expectedAmount: number;

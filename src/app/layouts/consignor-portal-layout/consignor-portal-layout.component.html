@@ -1,0 +1,18 @@
+<div class="portal-wrapper">
+  <header class="portal-header">
+    <div class="portal-brand">
+      <i class="pi pi-truck"></i>
+      <div>
+        <span class="portal-name">{{ consignorAuthService.currentConsignor()?.name }}</span>
+        <span class="portal-company">{{ consignorAuthService.currentConsignor()?.companyName }}</span>
+      </div>
+    </div>
+    <button class="logout-btn" (click)="onLogout()" aria-label="Cerrar sesión">
+      <i class="pi pi-sign-out"></i> Cerrar sesión
+    </button>
+  </header>
+
+  <main class="portal-content">
+    <router-outlet />
+  </main>
+</div>

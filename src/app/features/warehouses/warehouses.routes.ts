@@ -14,5 +14,19 @@ export const WAREHOUSES_ROUTES: Routes = [
       import('./components/warehouse-detail/warehouse-detail.component').then(
         (m) => m.WarehouseDetailComponent
       )
+  },
+  {
+    path: ':id/conteos',
+    loadComponent: () =>
+      import('../inventory-counts/components/inventory-count-list/inventory-count-list.component').then(
+        (m) => m.InventoryCountListComponent
+      )
+  },
+  {
+    path: ':id/conteos/:countId',
+    loadComponent: () =>
+      import('../inventory-counts/components/inventory-count-detail/inventory-count-detail.component').then(
+        (m) => m.InventoryCountDetailComponent
+      )
   }
 ];

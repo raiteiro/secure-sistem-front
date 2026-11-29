@@ -616,6 +616,7 @@ export class ProductListComponent implements OnInit {
         name: `${current.unitName} (inactiva)`,
         abbreviation: current.unitAbbreviation,
         decimalPlaces: current.unitDecimalPlaces,
+        companyId: current.companyId,
         isActive: false,
         productCount: 0,
         createdAt: '',

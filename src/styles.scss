@@ -616,36 +616,44 @@ html, body {
 }
 
 /* ===== Impresión de tickets/recibos =====
-   `.receipt-print-area` puede vivir dentro de un p-dialog (portal fuera del árbol del componente),
-   así que el aislamiento se hace por visibilidad global, no por scoping de componente. */
+   El recibo de venta y el corte de caja comparten la clase `.receipt-print-area` (y pueden
+   seguir ambos montados en el DOM a la vez aunque su modal esté cerrado — PrimeNG solo oculta el
+   `p-dialog`, no destruye el contenido proyectado), así que el aislamiento para imprimir uno solo
+   NO puede ser por esa clase ni por selector de componente. Antes de llamar a `window.print()`,
+   `relocateForPrint()` (shared/utils/print.util.ts) saca del DOM el que corresponda y lo reinserta
+   como hijo directo de `<body>` con la clase `print-target` — es esa clase, no `.receipt-print-area`,
+   la que el CSS de abajo hace visible. */
 @media print {
+  /* `html, body` a 0/overflow hidden: sin esto, aunque el resto del body está en
+     `visibility: hidden`, sigue ocupando su alto normal en el flujo — con una app de una sola
+     página (SPA) eso es fácil que sume más de un alto de hoja física y Chrome termina
+     paginando 2-3 hojas (la mayoría en blanco) en vez de una sola. Colapsar el flujo normal a
+     cero no afecta a `.print-target`: al moverlo a hijo directo de `body` y ser `position: fixed`,
+     se pinta respecto a la página sin importar el alto/overflow de `body`. */
+  html, body { height: 0 !important; overflow: hidden !important; }
+
   body * { visibility: hidden; }
-  .receipt-print-area, .receipt-print-area * { visibility: visible; }
-  /* `position: fixed` (no `absolute`): PrimeNG centra el `.p-dialog` con `transform`, y
-     `transform` crea su propio "contenedor de posicionamiento" para cualquier descendiente
-     `position: absolute` — con eso, `width: 100%` de aquí abajo terminaba siendo 100% del ancho
-     del dialog (chico), no de la hoja física, y el ticket imprimía chiquito y centrado en medio
-     de una hoja en blanco. `fixed` se posiciona respecto al viewport/página incluso dentro de un
-     ancestro con `transform`, así que evita ese problema sin tener que tocar PrimeNG. */
-  .receipt-print-area {
+  .print-target, .print-target * { visibility: visible; }
+  /* `position: fixed` + reinsertado como hijo directo de `body` (ver `relocateForPrint`): antes
+     vivía dentro de un `p-dialog`, que PrimeNG centra con `transform` — un ancestro con `transform`
+     se vuelve el "contenedor de posicionamiento" de cualquier descendiente `fixed`/`absolute` (así
+     lo define la spec de CSS Transforms, sin excepción para impresión), así que `top: 0` terminaba
+     siendo relativo al dialog centrado en viewport, no a la hoja — el ticket salía a media página
+     en vez de pegado arriba. Al no tener ya ningún ancestro con transform de por medio, `top: 0`
+     ahora sí es relativo a la página real. */
+  .print-target {
     position: fixed; top: 0; left: 0; width: 100%; margin: 0; padding: 0;
   }
   .p-dialog-mask { background: transparent !important; }
-  /* El modal (`.route-modal .p-dialog`/`.p-dialog-content`) recorta con `overflow: hidden` y
-     `max-height: 90vh` para que los formularios largos scrolleen solo en `.rm-body` (ver estilos
-     de arriba), y PrimeNG lo centra con `transform` — todo eso había quedado como el contenedor
-     de referencia del `.receipt-print-area` de aquí arriba, recortando el ticket/corte y dejando
-     una franja en blanco en vez del contenido. Se anula solo en impresión (`transform: none`
-     además del `position: fixed` de arriba, por si alguna versión de PrimeNG combina ambos). */
-  .route-modal .p-dialog,
-  .route-modal .p-dialog-content,
-  .rm-body {
-    overflow: visible !important;
-    max-height: none !important;
-    height: auto !important;
-    width: auto !important;
-    max-width: none !important;
-    transform: none !important;
+
+  /* Las impresoras térmicas son monocromas: un gris claro (`#6b7280`, `#9ca3af`, etc. — usados
+     en pantalla para texto secundario) se ditherea en puntos muy espaciados y casi no se ve en
+     papel térmico, y un trazo delgado (peso normal) imprime débil con el cabezal térmico. Forzar
+     negro sólido + negritas en absolutamente todo el contenido impreso (ticket y corte de caja)
+     para que ningún texto se "pierda" al imprimir, sin importar qué color/peso tenga en pantalla. */
+  .print-target, .print-target * {
+    color: #000 !important;
+    font-weight: 700 !important;
   }
 }
 

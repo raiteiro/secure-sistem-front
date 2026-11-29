@@ -54,11 +54,10 @@
               <td class="folio-cell">#{{ sale.saleFolioNumber }}</td>
               <td>
                 <span class="cart-product-name">{{ sale.productName }}</span>
-                <span class="cart-product-sku">{{ sale.productSku || '—' }}</span>
               </td>
               <td style="text-align: right">{{ sale.quantity | number: '1.0-4' }}</td>
               <td style="text-align: right">{{ sale.saleAmount | number: '1.2-2' }}</td>
-              <td style="text-align: right" class="payable-cell">{{ sale.payableAmount | number: '1.2-2' }}</td>
+              <td style="text-align: right" class="payable-cell">{{ sale.consignorAmount | number: '1.2-2' }}</td>
               <td>{{ sale.createdAt | date: 'short' }}</td>
             </tr>
           }
@@ -172,7 +171,7 @@
             @for (settlement of settlements(); track settlement.id) {
               <tr>
                 <td class="folio-cell">{{ settlement.supplierName }}</td>
-                <td style="text-align: right">{{ settlement.salesCount | number: '1.0-0' }}</td>
+                <td style="text-align: right">{{ settlement.sales.length | number: '1.0-0' }}</td>
                 <td style="text-align: right" class="payable-cell">{{ settlement.totalAmount | number: '1.2-2' }}</td>
                 <td class="notes-cell">{{ settlement.notes || '—' }}</td>
                 <td>{{ settlement.createdAt | date: 'short' }}</td>

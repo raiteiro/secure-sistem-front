@@ -20,7 +20,7 @@
   </div>
   <div class="rm-body">
     @if (receipt(); as r) {
-      <div class="receipt-print-area">
+      <div id="receiptPrintArea" class="receipt-print-area">
         <div class="receipt-ticket">
           @if (receiptLogoUrl(r.companyLogoPath); as logo) {
             <img [src]="logo" alt="" class="receipt-logo" />
@@ -386,6 +386,8 @@
                 <option value="Debit">Tarjeta de débito</option>
                 <option value="Credit">Tarjeta de crédito</option>
                 <option value="Transfer">Transferencia</option>
+                <option value="Zelle">Zelle</option>
+                <option value="Stripe">Stripe</option>
                 <option value="Other">Otro</option>
               </select>
               <input

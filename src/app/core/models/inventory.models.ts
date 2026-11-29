@@ -10,6 +10,8 @@ export interface IInventoryItem {
   /** Separa las pestañas Productos / Insumos del almacén */
   productKind: ProductKind;
   isManufactured: boolean;
+  /** false para servicios/items digitales — el backend rechaza transferencias para estos aunque quede cantidad residual */
+  tracksStock: boolean;
   /** Unidad del producto: decide el `step` y la validación de movimientos, entradas y stock mínimo */
   unitAbbreviation: string;
   unitDecimalPlaces: number;

@@ -68,7 +68,7 @@
   </div>
   <div class="rm-body">
     @if (closeout; as c) {
-      <div class="receipt-print-area">
+      <div id="closeoutPrintArea" class="receipt-print-area">
         <div class="closeout-doc">
           @if (closeoutLogoUrl(c.companyLogoPath); as logo) {
             <img [src]="logo" alt="" class="closeout-logo" />

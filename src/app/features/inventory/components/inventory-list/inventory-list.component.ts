@@ -71,7 +71,9 @@ export class InventoryListComponent implements OnInit {
 
   loadInventory(): void {
     this.loading.set(true);
-    this.inventoryService.getAll().subscribe({
+    // Con el toggle activo se pide solo lo que ya calculó el backend (lowStockOnly=true), en vez de
+    // traer TODO el inventario y filtrar en el cliente — más rápido y escala mejor.
+    this.inventoryService.getAll({ lowStockOnly: this.lowStockOnly() }).subscribe({
       next: (data) => { this.items.set(data); this.loading.set(false); },
       error: () => { this.notify.error('No se pudo cargar el inventario'); this.loading.set(false); }
     });
@@ -90,17 +92,17 @@ export class InventoryListComponent implements OnInit {
 
   toggleLowStockOnly(): void {
     this.lowStockOnly.set(!this.lowStockOnly());
+    this.loadInventory();
   }
 
   /** Separa la tabla por empresa cuando quien mira es admin de sistema; para el resto es un único grupo */
   readonly inventoryGroups = computed<IInventoryGroup[]>(() => {
-    const lowStockOnly = this.lowStockOnly();
-    const filtered = lowStockOnly ? this.items().filter((i) => i.isLowStock) : this.items();
+    const items = this.items();
     // Un combo no tiene stock mínimo propio: con el filtro de bajo stock se muestran los que no se pueden vender
-    const combos = lowStockOnly ? this.combos().filter((c) => c.availableQuantity <= 0) : this.combos();
+    const combos = this.lowStockOnly() ? this.combos().filter((c) => c.availableQuantity <= 0) : this.combos();
 
     if (!this.authService.isSystemAdmin()) {
-      return [{ companyId: 0, companyName: '', items: filtered, combos }];
+      return [{ companyId: 0, companyName: '', items, combos }];
     }
 
     const byCompany = new Map<number, IInventoryGroup>();
@@ -111,10 +113,22 @@ export class InventoryListComponent implements OnInit {
       byCompany.set(companyId, created);
       return created;
     };
-    for (const item of filtered) groupOf(item.companyId ?? 0).items.push(item);
+    for (const item of items) groupOf(item.companyId ?? 0).items.push(item);
     for (const combo of combos) groupOf(combo.companyId).combos.push(combo);
 
     return [...byCompany.values()].sort((a, b) => a.companyId - b.companyId);
+  });
+
+  /** Faltante hasta el mínimo. Null si el producto no tiene mínimo configurado */
+  deficit(item: IInventoryItem): number | null {
+    return item.minStock === null ? null : item.minStock - item.quantity;
+  }
+
+  /** Resumen del reporte de bajo stock: cuántos productos y en cuántos almacenes distintos */
+  readonly lowStockSummary = computed<{ productCount: number; warehouseCount: number } | null>(() => {
+    if (!this.lowStockOnly()) return null;
+    const warehouseIds = new Set(this.items().map((i) => i.warehouseId));
+    return { productCount: this.items().length, warehouseCount: warehouseIds.size };
   });
 
   // ===== Historial =====

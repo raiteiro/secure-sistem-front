@@ -125,7 +125,7 @@ export class ProduceDialogComponent implements OnInit {
       error: () => {}
     });
     this.unitsService.getAll().subscribe({
-      next: (data) => this.units.set(data),
+      next: (data) => this.units.set(data.filter((u) => u.companyId === this.companyId() && u.isActive)),
       error: () => {}
     });
     this.taxRatesService.getAll().subscribe({

@@ -1,23 +1,28 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
 import { DialogModule } from 'primeng/dialog';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
+import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
 import { UnitsOfMeasureService } from '../../services/units-of-measure.service';
+import { CompaniesService } from '../../../companies/services/companies.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { IUnitOfMeasure, IUnitOfMeasureRequest } from '../../../../core/models/unit-of-measure.models';
+import { ICompany } from '../../../../core/models/company.models';
 import { MAX_QUANTITY_DECIMALS } from '../../../../core/utils/quantity.util';
 
 interface IUnitForm {
   name: string;
   abbreviation: string;
   decimalPlaces: number;
+  /** Solo se usa al crear, y solo si el que llama es admin de sistema */
+  companyId: number | null;
 }
 
-const EMPTY_FORM: IUnitForm = { name: '', abbreviation: '', decimalPlaces: 0 };
+const EMPTY_FORM: IUnitForm = { name: '', abbreviation: '', decimalPlaces: 0, companyId: null };
 
 /** Ejemplo de la cantidad más fina que admite cada número de decimales, para el selector */
 const DECIMAL_OPTIONS = Array.from({ length: MAX_QUANTITY_DECIMALS + 1 }, (_, decimals) => ({
@@ -25,20 +30,27 @@ const DECIMAL_OPTIONS = Array.from({ length: MAX_QUANTITY_DECIMALS + 1 }, (_, de
   label: decimals === 0 ? 'Solo enteros (ej. 3)' : `${decimals} decimal${decimals === 1 ? '' : 'es'} (ej. ${(1.5).toFixed(decimals)})`
 }));
 
+interface IUnitGroup {
+  companyId: number;
+  companyName: string;
+  units: IUnitOfMeasure[];
+}
+
 /**
- * Catálogo global de unidades de medida. Lo ve cualquier usuario; crear, editar y desactivar es solo
- * del admin de sistema (el backend lo exige). La unidad de un producto decide qué cantidades acepta.
+ * Catálogo de unidades de medida por empresa (como Categorías/Impuestos/Proveedores). La unidad
+ * de un producto decide qué cantidades acepta — ver Common/QuantityHelper.
  */
 @Component({
   selector: 'app-unit-of-measure-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableModule, DialogModule, ConfirmDialogModule],
+  imports: [CommonModule, FormsModule, TableModule, DialogModule, ConfirmDialogModule, HasPermissionDirective],
   providers: [ConfirmationService],
   templateUrl: './unit-of-measure-list.component.html',
   styleUrl: './unit-of-measure-list.component.scss'
 })
 export class UnitOfMeasureListComponent implements OnInit {
   private readonly unitsService = inject(UnitsOfMeasureService);
+  private readonly companiesService = inject(CompaniesService);
   private readonly confirmService = inject(ConfirmationService);
   private readonly notify = inject(NotificationService);
   readonly authService = inject(AuthService);
@@ -47,6 +59,7 @@ export class UnitOfMeasureListComponent implements OnInit {
 
   units = signal<IUnitOfMeasure[]>([]);
   loading = signal(true);
+  companies = signal<ICompany[]>([]);
 
   showModal = false;
   isEdit = signal(false);
@@ -59,6 +72,13 @@ export class UnitOfMeasureListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadUnits();
+
+    if (this.authService.isSystemAdmin()) {
+      this.companiesService.getAll().subscribe({
+        next: (data) => this.companies.set(data),
+        error: () => this.notify.error('No se pudieron cargar las empresas')
+      });
+    }
   }
 
   loadUnits(): void {
@@ -69,12 +89,42 @@ export class UnitOfMeasureListComponent implements OnInit {
     });
   }
 
+  companyName(companyId?: number): string {
+    if (!companyId) return '—';
+    return this.companies().find((c) => c.id === companyId)?.name ?? `#${companyId}`;
+  }
+
+  /** Separa la tabla por empresa cuando quien mira es admin de sistema; para el resto es un único grupo */
+  readonly unitGroups = computed<IUnitGroup[]>(() => {
+    const units = this.units();
+    if (!this.authService.isSystemAdmin()) {
+      return [{ companyId: 0, companyName: '', units }];
+    }
+
+    const byCompany = new Map<number, IUnitOfMeasure[]>();
+    for (const unit of units) {
+      const companyId = unit.companyId ?? 0;
+      const list = byCompany.get(companyId) ?? [];
+      list.push(unit);
+      byCompany.set(companyId, list);
+    }
+
+    return [...byCompany.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([companyId, list]) => ({
+        companyId,
+        companyName: this.companyName(companyId),
+        units: list
+      }));
+  });
+
   decimalsLabel(decimals: number): string {
     return DECIMAL_OPTIONS.find((o) => o.value === decimals)?.label ?? `${decimals}`;
   }
 
-  onCreate(): void {
-    this.form = { ...EMPTY_FORM };
+  /** `companyId`: al crear desde el botón "+" de un grupo, preselecciona esa empresa */
+  onCreate(companyId?: number): void {
+    this.form = { ...EMPTY_FORM, companyId: companyId ?? null };
     this.isEdit.set(false);
     this.editId = 0;
     this.editInUse = false;
@@ -82,7 +132,7 @@ export class UnitOfMeasureListComponent implements OnInit {
   }
 
   onEdit(unit: IUnitOfMeasure): void {
-    this.form = { name: unit.name, abbreviation: unit.abbreviation, decimalPlaces: unit.decimalPlaces };
+    this.form = { name: unit.name, abbreviation: unit.abbreviation, decimalPlaces: unit.decimalPlaces, companyId: null };
     this.isEdit.set(true);
     this.editId = unit.id;
     this.editInUse = unit.productCount > 0;
@@ -108,7 +158,8 @@ export class UnitOfMeasureListComponent implements OnInit {
     const request: IUnitOfMeasureRequest = {
       name: this.form.name.trim(),
       abbreviation: this.form.abbreviation.trim(),
-      decimalPlaces: this.form.decimalPlaces
+      decimalPlaces: this.form.decimalPlaces,
+      ...(this.form.companyId ? { companyId: this.form.companyId } : {})
     };
 
     this.saving.set(true);

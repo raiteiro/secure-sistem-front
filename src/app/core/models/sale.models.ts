@@ -1,7 +1,7 @@
 import { IPageFilters } from './pagination.models';
 
 /** 'Card' ya no se ofrece en el selector de métodos de pago, pero sigue siendo válida para mostrar ventas/devoluciones antiguas registradas antes de separar débito/crédito. */
-export type PaymentMethod = 'Cash' | 'Debit' | 'Credit' | 'Transfer' | 'Card' | 'Other';
+export type PaymentMethod = 'Cash' | 'Debit' | 'Credit' | 'Transfer' | 'Card' | 'Other' | 'Zelle' | 'Stripe';
 
 // ===== Request (POST /api/Sales) =====
 export interface ISaleItemRequest {

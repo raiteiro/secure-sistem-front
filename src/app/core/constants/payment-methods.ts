@@ -7,5 +7,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   Credit: 'Tarjeta de crédito',
   Transfer: 'Transferencia',
   Card: 'Tarjeta',
+  Zelle: 'Zelle',
+  Stripe: 'Stripe',
   Other: 'Otro'
 };

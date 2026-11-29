@@ -7,6 +7,7 @@ import { CompaniesService } from '../../../features/companies/services/companies
 import { ICashSession, ICashSessionCloseout, ICloseCashSessionRequest, IReopenCashSessionRequest } from '../../../core/models/cash-session.models';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PAYMENT_METHOD_LABELS } from '../../../core/constants/payment-methods';
+import { relocateForPrint } from '../../utils/print.util';
 
 /**
  * Modal de "Cerrar turno" (monto de cierre + notas) y el corte de caja imprimible que se
@@ -140,6 +141,12 @@ export class CloseCashSessionDialogComponent {
   }
 
   onPrintCloseout(): void {
+    const restore = relocateForPrint('#closeoutPrintArea');
+    const cleanup = () => {
+      restore?.();
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
     window.print();
   }
 

@@ -1,0 +1,170 @@
+<div class="page-header">
+  <div class="header-left">
+    <i class="pi pi-box header-icon"></i>
+    <div><h2>Mi consignación</h2><span class="subtitle">Productos, ventas y pagos</span></div>
+  </div>
+</div>
+
+<div class="tabs-bar">
+  <button class="tab-btn" [class.active]="activeTab() === 'products'" (click)="onSelectTab('products')">
+    <i class="pi pi-box"></i> Mis productos
+  </button>
+  <button class="tab-btn" [class.active]="activeTab() === 'sales'" (click)="onSelectTab('sales')">
+    <i class="pi pi-shopping-cart"></i> Ventas
+  </button>
+  <button class="tab-btn" [class.active]="activeTab() === 'balance'" (click)="onSelectTab('balance')">
+    <i class="pi pi-wallet"></i> Saldo y pagos
+  </button>
+</div>
+
+<!-- ===== Mis productos ===== -->
+@if (activeTab() === 'products') {
+  @if (productsLoading()) {
+    <div class="table-card"><div class="empty-state"><i class="pi pi-spinner pi-spin"></i><p>Cargando productos...</p></div></div>
+  } @else if (products().length === 0) {
+    <div class="table-card"><div class="empty-state"><i class="pi pi-box"></i><p>No tienes productos en consignación todavía</p></div></div>
+  } @else {
+    <div class="table-card">
+      <div class="table-toolbar">
+        <span class="result-count">{{ products().length }} registro(s)</span>
+      </div>
+      <div class="table-scroll">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>SKU</th>
+              <th>Almacén</th>
+              <th style="text-align: right">Existencia</th>
+              <th style="text-align: right">Precio</th>
+              <th>Comisión</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of products(); track row.productId + '-' + row.warehouseName) {
+              <tr>
+                <td class="folio-cell">{{ row.productName }}</td>
+                <td>{{ row.sku || '—' }}</td>
+                <td>{{ row.warehouseName }}</td>
+                <td style="text-align: right">{{ row.quantity | number: '1.0-4' }}</td>
+                <td style="text-align: right">{{ row.price | number: '1.2-2' }}</td>
+                <td>
+                  @if (row.commissionType === 'Percentage') {
+                    Tú recibes {{ 100 - row.commissionValue }}%
+                  } @else if (row.commissionType === 'FixedAmount') {
+                    {{ row.commissionValue | number: '1.2-2' }} por unidad
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+}
+
+<!-- ===== Ventas ===== -->
+@if (activeTab() === 'sales') {
+  <div class="filters-bar">
+    <input type="date" class="filter-date" [(ngModel)]="salesFilterFrom" (ngModelChange)="onSalesFilterChange()" title="Desde" />
+    <input type="date" class="filter-date" [(ngModel)]="salesFilterTo" (ngModelChange)="onSalesFilterChange()" title="Hasta" />
+  </div>
+  @if (salesLoading()) {
+    <div class="table-card"><div class="empty-state"><i class="pi pi-spinner pi-spin"></i><p>Cargando ventas...</p></div></div>
+  } @else if (sales().length === 0) {
+    <div class="table-card"><div class="empty-state"><i class="pi pi-shopping-cart"></i><p>Sin ventas registradas</p></div></div>
+  } @else {
+    <div class="table-card">
+      <div class="table-toolbar">
+        <span class="result-count">{{ salesTotalCount() }} venta(s)</span>
+      </div>
+      <div class="table-scroll">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Folio</th>
+              <th>Producto</th>
+              <th style="text-align: right">Cant.</th>
+              <th style="text-align: right">Venta</th>
+              <th style="text-align: right">A pagar</th>
+              <th>Estatus</th>
+              <th>Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (sale of sales(); track sale.id) {
+              <tr>
+                <td class="folio-cell">#{{ sale.saleFolioNumber }}</td>
+                <td>{{ sale.productName }}</td>
+                <td style="text-align: right">{{ sale.quantity | number: '1.0-4' }}</td>
+                <td style="text-align: right">{{ sale.saleAmount | number: '1.2-2' }}</td>
+                <td style="text-align: right" class="payable-cell">{{ sale.consignorAmount | number: '1.2-2' }}</td>
+                <td>
+                  @if (sale.isVoided) { Cancelada }
+                  @else if (sale.settlementId) { Pagada }
+                  @else { Pendiente }
+                </td>
+                <td>{{ sale.createdAt | date: 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [page]="salesPage()" [totalPages]="salesTotalPages()" [totalCount]="salesTotalCount()" [pageSize]="salesPageSize" (pageChange)="onSalesPageChange($event)" />
+    </div>
+  }
+}
+
+<!-- ===== Saldo y pagos ===== -->
+@if (activeTab() === 'balance') {
+  @if (balanceLoading()) {
+    <div class="table-card"><div class="empty-state"><i class="pi pi-spinner pi-spin"></i><p>Cargando saldo...</p></div></div>
+  } @else if (balance()) {
+    <div class="balance-card">
+      <div class="balance-item">
+        <span class="balance-label">Ventas pendientes</span>
+        <span class="balance-value">{{ balance()!.pendingSalesCount | number: '1.0-0' }}</span>
+      </div>
+      <div class="balance-item highlight">
+        <span class="balance-label">Monto pendiente de pago</span>
+        <span class="balance-value">{{ balance()!.pendingAmount | number: '1.2-2' }}</span>
+      </div>
+    </div>
+  }
+
+  <h3 class="section-title">Historial de pagos recibidos</h3>
+  @if (settlementsLoading()) {
+    <div class="table-card"><div class="empty-state"><i class="pi pi-spinner pi-spin"></i><p>Cargando pagos...</p></div></div>
+  } @else if (settlements().length === 0) {
+    <div class="table-card"><div class="empty-state"><i class="pi pi-history"></i><p>Todavía no se te ha pagado nada</p></div></div>
+  } @else {
+    <div class="table-card">
+      <div class="table-scroll">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th style="text-align: right">Ventas</th>
+              <th style="text-align: right">Monto pagado</th>
+              <th>Notas</th>
+              <th>Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (settlement of settlements(); track settlement.id) {
+              <tr>
+                <td style="text-align: right">{{ settlement.sales.length | number: '1.0-0' }}</td>
+                <td style="text-align: right" class="payable-cell">{{ settlement.totalAmount | number: '1.2-2' }}</td>
+                <td class="notes-cell">{{ settlement.notes || '—' }}</td>
+                <td>{{ settlement.createdAt | date: 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [page]="settlementsPage()" [totalPages]="settlementsTotalPages()" [totalCount]="settlementsTotalCount()" [pageSize]="settlementsPageSize" (pageChange)="onSettlementsPageChange($event)" />
+    </div>
+  }
+}

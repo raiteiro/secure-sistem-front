@@ -24,3 +24,16 @@ export interface IWarehouseRequest {
   /** Solo admin de sistema, solo cuando no se manda branchId: crea el almacén independiente en otra empresa. */
   companyId?: number;
 }
+
+/** Respuesta de GET /api/Warehouses/{id}/responsibles */
+export interface IWarehouseResponsible {
+  userId: number;
+  username: string;
+  fullName: string;
+  email: string;
+}
+
+/** Body para POST /api/Warehouses/{id}/responsibles — reemplaza el set completo */
+export interface IAssignWarehouseResponsiblesRequest {
+  userIds: number[];
+}

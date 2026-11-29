@@ -56,6 +56,19 @@
         <span class="rm-slider"></span>
       </label>
     </div>
+    @if (form.isConsignor) {
+      <div class="rm-row">
+        <div class="rm-field">
+          <label>Usuario de acceso *</label>
+          <input type="text" [(ngModel)]="form.username" placeholder="ej: proveedor.juan" autocomplete="off" />
+        </div>
+        <div class="rm-field">
+          <label>Contraseña {{ editHasLoginEnabled ? '' : '*' }}</label>
+          <input type="password" [(ngModel)]="form.password" [placeholder]="editHasLoginEnabled ? 'Dejar en blanco para no cambiar' : 'Contraseña de acceso'" autocomplete="new-password" />
+        </div>
+      </div>
+      <p class="modal-item-sublabel">Con esto, el proveedor puede entrar a <strong>/consignadores</strong> a ver sus productos, ventas y pagos.</p>
+    }
   </div>
   <div class="rm-footer">
     <button class="rm-btn-cancel" (click)="showModal = false">Cancelar</button>

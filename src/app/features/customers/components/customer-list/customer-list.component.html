@@ -85,6 +85,7 @@
       </div>
 
       <p-table #dt [value]="group.customers" [loading]="loading()" [rowHover]="true"
+        [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5, 10, 25, 50]" [paginatorDropdownAppendTo]="'body'"
         [globalFilterFields]="['name', 'email', 'phone', 'taxId']" styleClass="p-datatable-sm">
         <ng-template pTemplate="header">
           <tr>

@@ -1,7 +1,6 @@
 import { PaymentMethod } from './sale.models';
 import { IPageFilters } from './pagination.models';
 
-/** POST /api/returns solo acepta estos tres métodos de reembolso */
 export type RefundMethod = PaymentMethod;
 
 export interface IReturnItemRequest {

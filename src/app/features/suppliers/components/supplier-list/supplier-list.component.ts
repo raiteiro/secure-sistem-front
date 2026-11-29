@@ -20,6 +20,10 @@ interface ISupplierForm {
   email: string;
   address: string;
   isConsignor: boolean;
+  /** Usuario del portal de consignadores. Obligatorio (con password) cuando isConsignor es true */
+  username: string;
+  /** Al editar, vacío significa "no cambiar la contraseña actual" */
+  password: string;
   /** Solo se usa al crear, y solo si el que llama es admin de sistema */
   companyId: number | null;
 }
@@ -31,6 +35,8 @@ const EMPTY_FORM: ISupplierForm = {
   email: '',
   address: '',
   isConsignor: false,
+  username: '',
+  password: '',
   companyId: null
 };
 
@@ -63,6 +69,8 @@ export class SupplierListComponent implements OnInit {
   isEdit = signal(false);
   saving = signal(false);
   editId = 0;
+  /** true si el proveedor en edición ya tiene usuario/contraseña configurados (ver hasLoginEnabled) */
+  editHasLoginEnabled = false;
   form: ISupplierForm = { ...EMPTY_FORM };
 
   ngOnInit(): void {
@@ -119,12 +127,14 @@ export class SupplierListComponent implements OnInit {
     this.form = { ...EMPTY_FORM, companyId: companyId ?? null };
     this.isEdit.set(false);
     this.editId = 0;
+    this.editHasLoginEnabled = false;
     this.showModal = true;
   }
 
   onEdit(supplier: ISupplier): void {
     this.isEdit.set(true);
     this.editId = supplier.id;
+    this.editHasLoginEnabled = supplier.hasLoginEnabled;
     this.form = {
       name: supplier.name,
       taxId: supplier.taxId ?? '',
@@ -132,6 +142,8 @@ export class SupplierListComponent implements OnInit {
       email: supplier.email ?? '',
       address: supplier.address ?? '',
       isConsignor: supplier.isConsignor,
+      username: supplier.username ?? '',
+      password: '',
       companyId: null
     };
     this.showModal = true;
@@ -143,6 +155,16 @@ export class SupplierListComponent implements OnInit {
       return;
     }
 
+    if (this.form.isConsignor && !this.form.username) {
+      this.notify.warn('El usuario de acceso es obligatorio para un proveedor consignador');
+      return;
+    }
+
+    if (this.form.isConsignor && !this.editHasLoginEnabled && !this.form.password) {
+      this.notify.warn('La contraseña es obligatoria para un proveedor consignador');
+      return;
+    }
+
     const request: ISupplierRequest = {
       name: this.form.name,
       taxId: this.form.taxId || null,
@@ -150,6 +172,7 @@ export class SupplierListComponent implements OnInit {
       email: this.form.email || null,
       address: this.form.address || null,
       isConsignor: this.form.isConsignor,
+      ...(this.form.isConsignor ? { username: this.form.username, password: this.form.password || null } : {}),
       ...(this.form.companyId ? { companyId: this.form.companyId } : {})
     };
 

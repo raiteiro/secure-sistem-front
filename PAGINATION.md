@@ -58,10 +58,13 @@ grupo y "bonito tenerla" en el primero.
 | `GET /api/InventoryMovements` | `productId`, `warehouseId`, `from`, `to`, `page`, `pageSize` (`from`/`to` filtran por `createdAt`) |
 | `GET /api/Consignment/sales` | `supplierId`, `pending`, `from`, `to`, `page`, `pageSize` (`from`/`to` filtran por `createdAt`) |
 | `GET /api/Consignment/settlements` | `from`, `to`, `page`, `pageSize` (filtran por `createdAt`) |
+| `GET /api/consignor-portal/sales` | `pending`, `from`, `to`, `page`, `pageSize` — mismo endpoint que `/Consignment/sales` pero acotado al propio consignador logueado (sin `supplierId`, lo resuelve el token) |
+| `GET /api/consignor-portal/settlements` | `from`, `to`, `page`, `pageSize` — igual, acotado al propio consignador logueado |
 
 Frontend: `IPagedResult<T>` (`core/models/pagination.models.ts`) es el sobre; `PagerComponent`
 (`shared/components/pager/`) son los controles reutilizables, ya cableados en Ventas, Devoluciones,
-Turnos, Consignaciones (saldos pendientes, liquidaciones) y los modales de historial de movimientos
+Turnos, Consignaciones (saldos pendientes, liquidaciones), el portal de consignadores
+(`/consignadores`, ventas y pagos propios) y los modales de historial de movimientos
 (Inventario y detalle de Almacén).
 
 **Pendiente real, no cosmético**: `GET /api/Sales` sigue sin un filtro `folioNumber` exacto. La
@@ -116,6 +119,8 @@ propio) y paginar ahí sería sobre-ingeniería:
 
 - `GET /api/Products/{id}/combo-items` — pocos componentes por combo.
 - `GET /api/Consignment/balances` — una fila por proveedor consignador activo.
+- `GET /api/consignor-portal/products` — el catálogo propio de un solo consignador (portal `/consignadores`).
+- `GET /api/consignor-portal/balance` — una sola fila, el saldo propio del consignador logueado.
 - `GET /api/reports/sales-by-period` — ya acotado por `from`/`to`, el tamaño lo define el rango de fechas, no crece indefinidamente.
 - `GET /api/reports/top-products` — ya tiene `limit` (1–100) para esto mismo.
 

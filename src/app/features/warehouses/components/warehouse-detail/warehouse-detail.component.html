@@ -17,8 +17,14 @@
       </div>
     </div>
     <div class="header-actions">
+      <button class="btn-secondary" *appHasPermission="'WAREHOUSES.COUNT'" (click)="onGoToCounts()">
+        <i class="pi pi-clipboard"></i> Conteo físico
+      </button>
       <button class="btn-secondary" *appHasPermission="'WAREHOUSES.PRODUCE'" (click)="showProduceDialog.set(true)">
         <i class="pi pi-cog"></i> Crear producto
+      </button>
+      <button class="btn-secondary" *appHasPermission="'WAREHOUSES.MANAGE_RESPONSIBLES'" (click)="onOpenResponsibles()">
+        <i class="pi pi-users"></i> Responsables
       </button>
       @if (activeTab() !== 'production') {
         <button class="btn-primary" *appHasPermission="'WAREHOUSES.ADD_PRODUCT'" (click)="onAddProduct()">
@@ -121,6 +127,30 @@
       <button class="rm-btn-cancel" (click)="showMinStockModal = false">Cancelar</button>
       <button class="rm-btn-save" (click)="onSaveMinStock()" [disabled]="savingMinStock()">
         @if (savingMinStock()) { <i class="pi pi-spinner pi-spin"></i> } @else { <i class="pi pi-check"></i> }
+        Guardar
+      </button>
+    </div>
+  </p-dialog>
+
+  <!-- MODAL: Responsables del almacén -->
+  <p-dialog [(visible)]="showResponsiblesModal" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="{ width: '420px' }" [showHeader]="false" [contentStyle]="{ padding: '0' }" styleClass="route-modal">
+    <div class="rm-header">
+      <div class="rm-title"><i class="pi pi-users"></i> Responsables del almacén</div>
+      <button class="rm-close" (click)="showResponsiblesModal = false"><i class="pi pi-times"></i></button>
+    </div>
+    <div class="rm-body">
+      <p class="modal-item-label">Reciben una alerta por correo y ven en su dashboard los productos que caigan por debajo de su stock mínimo en este almacén.</p>
+      <div class="rm-field-single">
+        <label>Responsables</label>
+        <app-multi-select [(ngModel)]="responsibleUserIds" [options]="responsibleUserOptions()"
+          placeholder="Selecciona responsables" searchPlaceholder="Buscar usuario..." />
+      </div>
+    </div>
+    <div class="rm-footer">
+      <button class="rm-btn-cancel" (click)="showResponsiblesModal = false">Cancelar</button>
+      <button class="rm-btn-save" (click)="onSaveResponsibles()" [disabled]="savingResponsibles()">
+        @if (savingResponsibles()) { <i class="pi pi-spinner pi-spin"></i> } @else { <i class="pi pi-check"></i> }
         Guardar
       </button>
     </div>
@@ -340,7 +370,12 @@
             <div class="actions-cell">
               <button class="action-btn min-stock" *appHasPermission="'WAREHOUSES.EDIT_MIN_STOCK'" (click)="onEditMinStock(item)" title="Editar stock mínimo"><i class="pi pi-bell"></i></button>
               <button class="action-btn movement" *appHasPermission="'WAREHOUSES.REGISTER_MOVEMENT'" (click)="onRegisterMovement(item)" title="Registrar movimiento"><i class="pi pi-arrow-right-arrow-left"></i></button>
-              <button class="action-btn transfer" *appHasPermission="'WAREHOUSES.TRANSFER'" (click)="onTransfer(item)" title="Transferir a otro almacén" [disabled]="item.quantity <= 0"><i class="pi pi-send"></i></button>
+              <button class="action-btn transfer" *appHasPermission="'WAREHOUSES.TRANSFER'" (click)="onTransfer(item)"
+                [appTooltip]="item.quantity <= 0 ? 'Sin existencias para transferir' : 'Transferir a otro almacén'"
+                [attr.aria-label]="item.quantity <= 0 ? 'Sin existencias para transferir' : 'Transferir a otro almacén'"
+                [disabled]="item.quantity <= 0">
+                <i class="pi pi-send"></i>
+              </button>
               @if (item.isManufactured) {
                 <button class="action-btn disassemble" *appHasPermission="'WAREHOUSES.DISASSEMBLE'"
                   (click)="disassembleItem.set(item)" title="Separar en insumos" [disabled]="item.quantity <= 0">

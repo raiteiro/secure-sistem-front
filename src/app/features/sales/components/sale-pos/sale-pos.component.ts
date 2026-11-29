@@ -13,6 +13,7 @@ import { HasPermissionDirective } from '../../../../shared/directives/has-permis
 import { TooltipDirective } from '../../../../shared/directives/tooltip.directive';
 import { PagerComponent } from '../../../../shared/components/pager/pager.component';
 import { CloseCashSessionDialogComponent } from '../../../../shared/components/close-cash-session-dialog/close-cash-session-dialog.component';
+import { relocateForPrint } from '../../../../shared/utils/print.util';
 import { SalesService } from '../../services/sales.service';
 import { ProductsService } from '../../../products/services/products.service';
 import { CashSessionsService } from '../../../cash-sessions/services/cash-sessions.service';
@@ -925,9 +926,12 @@ export class SalePosComponent implements OnInit {
     style.textContent = `@page { size: ${size}; margin: ${margin}; }`;
     document.head.appendChild(style);
 
+    const restore = relocateForPrint('#receiptPrintArea');
+
     const cleanup = () => {
       style.remove();
       ticketEl?.classList.remove('full-page');
+      restore?.();
       window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);

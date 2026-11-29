@@ -1,0 +1,64 @@
+<div class="page-header">
+  <div class="header-left">
+    <i class="pi pi-file-invoice header-icon"></i>
+    <div><h2>Cotizaciones</h2><span class="subtitle">Propuestas de precio para clientes</span></div>
+  </div>
+  <button class="btn-primary" *appHasPermission="'QUOTES.CREATE'" (click)="onNewQuote()">
+    <i class="pi pi-plus"></i> Nueva cotización
+  </button>
+</div>
+
+<div class="filters-bar">
+  <select class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+    <option value="">Todos los estados</option>
+    <option value="Open">Abierta</option>
+    <option value="Converted">Convertida</option>
+    <option value="Cancelled">Cancelada</option>
+  </select>
+  <input type="date" class="filter-date" [(ngModel)]="fromFilter" (ngModelChange)="onFilterChange()" title="Desde" />
+  <input type="date" class="filter-date" [(ngModel)]="toFilter" (ngModelChange)="onFilterChange()" title="Hasta" />
+</div>
+
+@if (loading()) {
+  <div class="loading-state"><i class="pi pi-spinner pi-spin"></i> Cargando cotizaciones...</div>
+} @else {
+  <div class="table-card">
+    <p-table [value]="quotes()" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Folio</th>
+          <th>Sucursal</th>
+          <th>Cliente</th>
+          <th>Estado</th>
+          <th style="text-align: right">Total</th>
+          <th>Usuario</th>
+          <th>Fecha</th>
+          <th style="text-align: center">Acciones</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-quote>
+        <tr>
+          <td>#{{ quote.folioNumber }}</td>
+          <td>{{ quote.branchName }}</td>
+          <td>{{ quote.customerName || 'Cliente ocasional' }}</td>
+          <td><span class="status-badge" [class]="'status-' + quote.status.toLowerCase()">{{ statusLabels[quote.status] }}</span></td>
+          <td style="text-align: right">{{ quote.total | number: '1.2-2' }}</td>
+          <td>{{ quote.username }}</td>
+          <td>{{ quote.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="action-btn" (click)="onView(quote)" [appTooltip]="'Ver detalle'" aria-label="Ver detalle">
+                <i class="pi pi-eye"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="8" class="empty-row">Todavía no hay cotizaciones registradas.</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <app-pager [page]="page()" [totalPages]="totalPages()" [totalCount]="totalCount()" [pageSize]="pageSize" (pageChange)="onPageChange($event)" />
+}

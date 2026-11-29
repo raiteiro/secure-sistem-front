@@ -1,0 +1,91 @@
+<div class="page-header">
+  <div class="header-left">
+    <i class="pi pi-home header-icon"></i>
+    <div>
+      <h2>Inicio</h2>
+      <span class="subtitle">Hola, {{ authService.currentUser()?.firstName }} {{ authService.currentUser()?.lastName }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Agregar acceso directo -->
+<p-dialog [(visible)]="showModal" [modal]="true" [draggable]="false" [resizable]="false"
+  [style]="{ width: '420px' }" [showHeader]="false" [contentStyle]="{ padding: '0' }" styleClass="route-modal">
+  <div class="rm-header">
+    <div class="rm-title"><i class="pi pi-plus-circle"></i> Nuevo acceso directo</div>
+    <button class="rm-close" (click)="showModal = false"><i class="pi pi-times"></i></button>
+  </div>
+  <div class="rm-body">
+    <div class="rm-field-single">
+      <label>Ruta *</label>
+      <app-searchable-select [(ngModel)]="form.routePath" (ngModelChange)="onRouteChange()" [options]="routeOptions()" placeholder="Selecciona una pantalla" searchPlaceholder="Buscar pantalla..." />
+    </div>
+    <div class="rm-field-single">
+      <label>Etiqueta *</label>
+      <input type="text" [(ngModel)]="form.label" placeholder="ej: Ventas de hoy" maxlength="60" />
+    </div>
+  </div>
+  <div class="rm-footer">
+    <button class="rm-btn-cancel" (click)="showModal = false">Cancelar</button>
+    <button class="rm-btn-save" (click)="onSave()" [disabled]="saving()">
+      @if (saving()) { <i class="pi pi-spinner pi-spin"></i> } @else { <i class="pi pi-check"></i> }
+      Agregar
+    </button>
+  </div>
+</p-dialog>
+
+<div class="shortcuts-card">
+  <div class="shortcuts-toolbar">
+    <span class="shortcuts-title">Tus accesos directos</span>
+    <button class="btn-add-shortcut" (click)="onOpenAdd()"><i class="pi pi-plus"></i> Agregar</button>
+  </div>
+
+  @if (loading()) {
+    <div class="empty-state"><i class="pi pi-spinner pi-spin"></i><p>Cargando...</p></div>
+  } @else if (shortcuts().length === 0) {
+    <div class="empty-state">
+      <i class="pi pi-bookmark"></i>
+      <p>Todavía no tienes accesos directos. Agrega uno para llegar más rápido a las pantallas que más usas.</p>
+    </div>
+  } @else {
+    <div class="shortcuts-grid">
+      @for (shortcut of shortcuts(); track shortcut.id) {
+        <div class="shortcut-card" (click)="onNavigate(shortcut)" role="button" tabindex="0" (keydown.enter)="onNavigate(shortcut)">
+          <button class="shortcut-remove" (click)="onRemove(shortcut, $event)" aria-label="Eliminar acceso directo"><i class="pi pi-times"></i></button>
+          <i class="shortcut-icon" [class]="mapIcon(shortcut.icon)"></i>
+          <span class="shortcut-label">{{ shortcut.label }}</span>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (!loadingLowStock() && lowStockProducts().length > 0) {
+  <div class="low-stock-card">
+    <div class="low-stock-toolbar">
+      <span class="low-stock-title"><i class="pi pi-exclamation-triangle"></i> Productos con stock bajo</span>
+    </div>
+    <table class="low-stock-table">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>SKU</th>
+          <th>Almacén</th>
+          <th style="text-align: right">Cantidad</th>
+          <th style="text-align: right">Mínimo</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of lowStockProducts(); track item.productId + '-' + item.warehouseId) {
+          <tr (click)="onViewWarehouse(item)" role="button" tabindex="0" (keydown.enter)="onViewWarehouse(item)">
+            <td>{{ item.productName }}</td>
+            <td>{{ item.productSku || '—' }}</td>
+            <td>{{ item.warehouseName }}</td>
+            <td style="text-align: right">{{ item.quantity | number: '1.0-4' }}</td>
+            <td style="text-align: right">{{ item.minStock | number: '1.0-4' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

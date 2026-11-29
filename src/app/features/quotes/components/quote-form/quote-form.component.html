@@ -1,0 +1,119 @@
+<button class="back-link" (click)="goBack()"><i class="pi pi-arrow-left"></i> Volver a cotizaciones</button>
+
+<div class="page-header">
+  <div class="header-left">
+    <i class="pi pi-file-invoice header-icon"></i>
+    <div><h2>Nueva cotización</h2><span class="subtitle">Propuesta de precio sin tocar inventario</span></div>
+  </div>
+</div>
+
+<div class="form-card">
+  @if (isSystemAdmin()) {
+    <div class="rm-field-single">
+      <label>Empresa</label>
+      <app-searchable-select [(ngModel)]="form.companyId" (ngModelChange)="onCompanyChange()" [options]="companyOptions()" placeholder="Selecciona una empresa" searchPlaceholder="Buscar empresa..." />
+    </div>
+  }
+  <div class="rm-row">
+    <div class="rm-field">
+      <label>Sucursal *</label>
+      <app-searchable-select [(ngModel)]="form.branchId" [options]="branchOptions()" placeholder="Selecciona una sucursal" searchPlaceholder="Buscar sucursal..." />
+    </div>
+    <div class="rm-field">
+      <label>Cliente</label>
+      <app-searchable-select [(ngModel)]="form.customerId" [options]="customerOptions()" searchPlaceholder="Buscar cliente..." />
+    </div>
+  </div>
+  <div class="rm-row">
+    <div class="rm-field">
+      <label>Vigente hasta</label>
+      <input type="date" [(ngModel)]="form.expiresAt" />
+    </div>
+  </div>
+  <div class="rm-field-single">
+    <label>Notas</label>
+    <textarea rows="2" [(ngModel)]="form.notes" placeholder="Opcional"></textarea>
+  </div>
+</div>
+
+<div class="cart-toolbar">
+  <span class="item-count">{{ lines().length }} producto(s)</span>
+  <button class="btn-secondary" (click)="onAddProduct()"><i class="pi pi-plus"></i> Agregar producto</button>
+</div>
+
+<div class="table-card">
+  <table class="cart-table">
+    <thead>
+      <tr>
+        <th>Producto</th>
+        <th>SKU</th>
+        <th style="text-align: right">Cantidad</th>
+        <th style="text-align: right">Precio unit.</th>
+        <th style="text-align: right">Descuento</th>
+        <th style="text-align: right">Total</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (line of lines(); track line.productId) {
+        <tr>
+          <td>{{ line.productName }}</td>
+          <td>{{ line.productSku || '—' }}</td>
+          <td style="text-align: right">{{ line.quantity | number: '1.0-4' }}</td>
+          <td style="text-align: right">{{ line.unitPrice | number: '1.2-2' }}</td>
+          <td style="text-align: right">{{ line.discountAmount | number: '1.2-2' }}</td>
+          <td style="text-align: right">{{ lineTotal(line) | number: '1.2-2' }}</td>
+          <td>
+            <button class="action-btn remove" (click)="onRemoveLine(line.productId)" aria-label="Quitar producto">
+              <i class="pi pi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="empty-row">Agrega productos a la cotización.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  <div class="cart-totals">
+    <div><span>Subtotal</span><strong>{{ subtotal() | number: '1.2-2' }}</strong></div>
+    <div><span>Descuento</span><strong>-{{ discountTotal() | number: '1.2-2' }}</strong></div>
+    <div><span>Impuesto</span><strong>{{ taxTotal() | number: '1.2-2' }}</strong></div>
+    <div class="total-row"><span>Total</span><strong>{{ total() | number: '1.2-2' }}</strong></div>
+  </div>
+</div>
+
+<div class="form-actions">
+  <button class="btn-primary" [disabled]="saving()" (click)="onSave()">
+    <i class="pi pi-check"></i> Guardar cotización
+  </button>
+</div>
+
+<!-- MODAL: Agregar producto -->
+<p-dialog [(visible)]="showAddModal" [modal]="true" [draggable]="false" [resizable]="false"
+  [style]="{ width: '420px' }" [showHeader]="false" [contentStyle]="{ padding: '0' }" styleClass="route-modal">
+  <div class="rm-header">
+    <div class="rm-title"><i class="pi pi-plus-circle"></i> Agregar producto</div>
+    <button class="rm-close" (click)="showAddModal = false"><i class="pi pi-times"></i></button>
+  </div>
+  <div class="rm-body">
+    <div class="rm-field-single">
+      <label>Producto *</label>
+      <app-searchable-select [(ngModel)]="productToAdd" [options]="productToAddOptions()" placeholder="Selecciona un producto" searchPlaceholder="Buscar producto..." />
+    </div>
+    <div class="rm-row">
+      <div class="rm-field">
+        <label>Cantidad *</label>
+        <input type="number" min="0" step="any" [(ngModel)]="quantityToAdd" placeholder="ej: 1" />
+      </div>
+      <div class="rm-field">
+        <label>Descuento</label>
+        <input type="number" min="0" step="0.01" [(ngModel)]="discountToAdd" placeholder="0.00" />
+      </div>
+    </div>
+  </div>
+  <div class="rm-footer">
+    <button class="rm-btn-cancel" (click)="showAddModal = false">Cancelar</button>
+    <button class="rm-btn-save" (click)="onSaveAddProduct()"><i class="pi pi-check"></i> Agregar</button>
+  </div>
+</p-dialog>

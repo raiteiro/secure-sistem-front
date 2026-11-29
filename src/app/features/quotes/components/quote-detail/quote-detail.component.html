@@ -1,0 +1,132 @@
+<p-confirmDialog />
+
+<button class="back-link" (click)="goBack()"><i class="pi pi-arrow-left"></i> Volver a cotizaciones</button>
+
+@if (quote(); as q) {
+  <div class="page-header">
+    <div class="header-left">
+      <i class="pi pi-file-invoice header-icon"></i>
+      <div>
+        <h2>Cotización #{{ q.folioNumber }}</h2>
+        <span class="subtitle">
+          {{ q.branchName }} · <span class="status-badge" [class]="'status-' + q.status.toLowerCase()">{{ statusLabels[q.status] }}</span>
+          · {{ q.customerName || 'Cliente ocasional' }}
+          · Creada por {{ q.username }} el {{ q.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+          @if (q.expiresAt) { · Vigente hasta {{ q.expiresAt | date: 'dd/MM/yyyy' }} }
+          @if (q.convertedSaleId) { · Convertida a la venta #{{ q.convertedSaleId }} }
+        </span>
+      </div>
+    </div>
+    @if (isOpen()) {
+      <div class="header-actions">
+        <button class="btn-secondary" *appHasPermission="'QUOTES.CANCEL'" [disabled]="cancelling()" (click)="onCancel()">
+          <i class="pi pi-times"></i> Cancelar
+        </button>
+        <button class="btn-primary" *appHasPermission="'QUOTES.CONVERT'" (click)="onOpenConvert()">
+          <i class="pi pi-shopping-cart"></i> Convertir a venta
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (q.notes) {
+    <div class="notes-card"><i class="pi pi-sticky-note"></i> {{ q.notes }}</div>
+  }
+
+  <div class="table-card">
+    <table class="cart-table">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>SKU</th>
+          <th style="text-align: right">Cantidad</th>
+          <th style="text-align: right">Precio unit.</th>
+          <th style="text-align: right">Descuento</th>
+          <th style="text-align: right">Impuesto</th>
+          <th style="text-align: right">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of q.items; track line.id) {
+          <tr>
+            <td>{{ line.productName }}</td>
+            <td>{{ line.productSku || '—' }}</td>
+            <td style="text-align: right">{{ line.quantity | number: '1.0-4' }}</td>
+            <td style="text-align: right">{{ line.unitPrice | number: '1.2-2' }}</td>
+            <td style="text-align: right">{{ line.discountAmount | number: '1.2-2' }}</td>
+            <td style="text-align: right">{{ line.taxAmount | number: '1.2-2' }}</td>
+            <td style="text-align: right">{{ line.total | number: '1.2-2' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="cart-totals">
+      <div><span>Subtotal</span><strong>{{ q.subtotal | number: '1.2-2' }}</strong></div>
+      <div><span>Descuento</span><strong>-{{ q.discountTotal | number: '1.2-2' }}</strong></div>
+      <div><span>Impuesto</span><strong>{{ q.taxTotal | number: '1.2-2' }}</strong></div>
+      <div class="total-row"><span>Total</span><strong>{{ q.total | number: '1.2-2' }}</strong></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Convertir a venta -->
+  <p-dialog [(visible)]="showConvertModal" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="{ width: '500px' }" [showHeader]="false" [contentStyle]="{ padding: '0' }" styleClass="route-modal">
+    <div class="rm-header">
+      <div class="rm-title"><i class="pi pi-shopping-cart"></i> Convertir a venta</div>
+      <button class="rm-close" (click)="showConvertModal = false"><i class="pi pi-times"></i></button>
+    </div>
+    <div class="rm-body">
+      <div class="rm-field-single">
+        <label>Almacén *</label>
+        <app-searchable-select [(ngModel)]="convertWarehouseId" [options]="warehouseOptions()" placeholder="Selecciona un almacén" searchPlaceholder="Buscar almacén..." />
+      </div>
+
+      @if (currentSession(); as session) {
+        <div class="rm-switch-row">
+          <span class="rm-switch-label">Usar mi turno abierto (#{{ session.id }})</span>
+          <label class="rm-toggle">
+            <input type="checkbox" [(ngModel)]="useOpenSession" />
+            <span class="rm-slider"></span>
+          </label>
+        </div>
+      } @else if (sessionLoading()) {
+        <p class="session-hint"><i class="pi pi-spinner pi-spin"></i> Buscando turno de caja abierto...</p>
+      } @else {
+        <p class="session-hint"><i class="pi pi-info-circle"></i> No tienes un turno de caja abierto — se registrará como venta directa.</p>
+      }
+
+      <div class="payments-header">
+        <span>Pagos</span>
+        <button class="btn-link" (click)="addPaymentLine()"><i class="pi pi-plus"></i> Agregar pago</button>
+      </div>
+      @for (payment of paymentLines(); track payment.id) {
+        <div class="payment-row">
+          <select class="payment-method" [ngModel]="payment.method" (ngModelChange)="updatePaymentMethod(payment.id, $event)">
+            @for (method of paymentMethods; track method) {
+              <option [value]="method">{{ paymentMethodLabels[method] }}</option>
+            }
+          </select>
+          <input type="number" min="0" step="0.01" class="payment-amount" [ngModel]="payment.amount" (ngModelChange)="updatePaymentAmount(payment.id, $event)" />
+          @if (paymentLines().length > 1) {
+            <button class="action-btn remove" (click)="removePaymentLine(payment.id)" aria-label="Quitar pago"><i class="pi pi-trash"></i></button>
+          }
+        </div>
+      }
+
+      <div class="payment-summary" [class.mismatch]="paidDifference() !== 0">
+        <span>Total: {{ q.total | number: '1.2-2' }}</span>
+        <span>Pagado: {{ paidAmount() | number: '1.2-2' }}</span>
+        @if (paidDifference() !== 0) { <span>Diferencia: {{ paidDifference() | number: '1.2-2' }}</span> }
+      </div>
+    </div>
+    <div class="rm-footer">
+      <button class="rm-btn-cancel" (click)="showConvertModal = false">Cancelar</button>
+      <button class="rm-btn-save" [disabled]="converting()" (click)="onConvert()"><i class="pi pi-check"></i> Convertir</button>
+    </div>
+  </p-dialog>
+} @else if (loading()) {
+  <div class="loading-state"><i class="pi pi-spinner pi-spin"></i> Cargando cotización...</div>
+} @else {
+  <div class="loading-state">Cotización no encontrada.</div>
+}
