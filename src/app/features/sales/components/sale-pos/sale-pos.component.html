@@ -84,6 +84,10 @@
 
           @for (payment of r.payments; track payment.method) {
             <p class="receipt-meta">{{ paymentMethodLabels[payment.method] }}: {{ payment.amount | number: '1.2-2' }}</p>
+            @if (payment.method === 'Cash' && payment.receivedAmount != null) {
+              <p class="receipt-meta">Recibido: {{ payment.receivedAmount | number: '1.2-2' }}</p>
+              <p class="receipt-meta">Cambio: {{ (payment.receivedAmount - payment.amount) | number: '1.2-2' }}</p>
+            }
           }
         </div>
       </div>

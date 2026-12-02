@@ -15,6 +15,9 @@ export interface ISaleItemRequest {
 export interface ISalePaymentRequest {
   method: PaymentMethod;
   amount: number;
+  /** Solo aplica para 'Cash' — cuánto efectivo entregó el cliente, para que el backend lo
+   *  persista y el ticket impreso pueda mostrar "Recibido"/"Cambio". Ignorado para otros métodos. */
+  receivedAmount?: number | null;
 }
 
 export interface ISaleRequest {
@@ -67,6 +70,9 @@ export interface ISaleItemExtra {
 export interface ISalePayment {
   method: PaymentMethod;
   amount: number;
+  /** Solo viene para 'Cash' — cuánto efectivo entregó el cliente (null para otros métodos o
+   *  ventas registradas antes de que este campo existiera). Cambio = receivedAmount - amount. */
+  receivedAmount: number | null;
 }
 
 export interface ISale {

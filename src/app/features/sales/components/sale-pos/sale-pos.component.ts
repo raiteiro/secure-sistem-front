@@ -118,7 +118,8 @@ interface IPaymentLine {
   id: number;
   method: PaymentMethod;
   amount: number;
-  /** Solo UI, para calcular el cambio de un pago en efectivo — nunca se manda al backend */
+  /** Para calcular el cambio de un pago en efectivo en pantalla — se manda al backend como
+   *  `receivedAmount` solo si el método es 'Cash', para que el ticket impreso pueda mostrarlo */
   receivedCash: number | null;
 }
 
@@ -748,7 +749,11 @@ export class SalePosComponent implements OnInit {
           extraIds: line.extras.map((e) => e.id)
         };
       }),
-      payments: this.paymentLines().map((p) => ({ method: p.method, amount: p.amount }))
+      payments: this.paymentLines().map((p) => ({
+        method: p.method,
+        amount: p.amount,
+        receivedAmount: p.method === 'Cash' ? p.receivedCash : null
+      }))
     };
 
     this.saving.set(true);
